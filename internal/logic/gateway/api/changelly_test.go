@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+	"unibee/internal/logic/gateway/gateway_bean"
+	entity "unibee/internal/model/entity/oversea_pay"
 	"unibee/utility"
 )
 
@@ -38,10 +40,41 @@ func TestForGetCurrencyRate(t *testing.T) {
 func TestForGetCurrencyProviderList(t *testing.T) {
 	ctx := context.Background()
 	changelly := Changelly{}
-	_, err := changelly.GatewayGetFiatCurrencyList(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***")
+	//_, err := changelly.GatewayGetFiatCurrencyList(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***")
+	trans, err := changelly.GatewayCryptoFiatTrans(ctx, &gateway_bean.GatewayCryptoFromCurrencyAmountDetailReq{
+		Amount:      100,
+		Currency:    "EUR",
+		CountryCode: "FR",
+		Gateway: &entity.MerchantGateway{
+			Id:                    29,
+			MerchantId:            0,
+			EnumKey:               0,
+			GatewayType:           0,
+			GatewayName:           "",
+			Name:                  "",
+			SubGateway:            "",
+			BrandData:             "",
+			Logo:                  "",
+			Host:                  "",
+			GatewayAccountId:      "",
+			GatewayKey:            "",
+			GatewaySecret:         "",
+			Custom:                "",
+			GmtCreate:             nil,
+			GmtModify:             nil,
+			Description:           "",
+			WebhookKey:            "",
+			WebhookSecret:         "",
+			UniqueProductId:       "",
+			CreateTime:            0,
+			IsDeleted:             0,
+			CryptoReceiveCurrency: "",
+		},
+	})
 	if err != nil {
 		return
 	}
+	fmt.Println(utility.MarshalToJsonString(trans))
 }
 
 func TestForTimeFormat(t *testing.T) {

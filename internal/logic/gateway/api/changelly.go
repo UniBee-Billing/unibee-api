@@ -15,6 +15,7 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/google/uuid"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -31,6 +32,44 @@ import (
 //https://pay.changelly.com/
 
 type Changelly struct {
+}
+
+func roundUp(value float64) int64 {
+	return int64(math.Ceil(value))
+}
+
+func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bean.GatewayCryptoFromCurrencyAmountDetailReq) (to *gateway_bean.GatewayCryptoToCurrencyAmountDetailRes, err error) {
+	if len(from.CountryCode) == 0 {
+		from.CountryCode = "FR"
+	}
+	urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USDT20&amountFrom=100&country=" + from.CountryCode
+	param := map[string]interface{}{}
+	responseJson, err := SendChangellyFiatRequest(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "GET", urlPath, param)
+	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", param, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
+	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
+	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	var invertedRate float64 = 0
+	for _, a := range responseJson.Array() {
+		if method, ok := a.(map[string]interface{}); ok {
+			if method["invertedRate"] != nil {
+				rateFloat, err := strconv.ParseFloat(method["invertedRate"].(string), 64)
+				if err == nil && rateFloat > 0 && (invertedRate == 0 || invertedRate > rateFloat) {
+					invertedRate = rateFloat
+				}
+			}
+		}
+	}
+	if invertedRate == 0 {
+		return nil, gerror.New("rate not found")
+	}
+	return &gateway_bean.GatewayCryptoToCurrencyAmountDetailRes{
+		Amount:         from.Amount,
+		Currency:       from.Currency,
+		CountryCode:    from.CountryCode,
+		CryptoAmount:   roundUp(float64(from.Amount) / invertedRate),
+		CryptoCurrency: "USDT",
+		Rate:           invertedRate,
+	}, nil
 }
 
 func (c Changelly) GatewayGetFiatCurrencyList(ctx context.Context, key string, secret string) (responseJson *gjson.Json, err error) {
