@@ -42,8 +42,8 @@ func TestForGetCurrencyProviderList(t *testing.T) {
 	changelly := Changelly{}
 	//_, err := changelly.GatewayGetFiatCurrencyList(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***")
 	trans, err := changelly.GatewayCryptoFiatTrans(ctx, &gateway_bean.GatewayCryptoFromCurrencyAmountDetailReq{
-		Amount:      100,
-		Currency:    "EUR",
+		Amount:      106,
+		Currency:    "USD",
 		CountryCode: "FR",
 		Gateway: &entity.MerchantGateway{
 			Id:                    29,
