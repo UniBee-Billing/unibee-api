@@ -26,6 +26,24 @@ func TestForGetCurrencies(t *testing.T) {
 	}
 }
 
+func TestForGetCurrencyRate(t *testing.T) {
+	ctx := context.Background()
+	changelly := Changelly{}
+	_, err := changelly.GatewayGetFiatCurrencyRate(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "EUR", "USDT20")
+	if err != nil {
+		return
+	}
+}
+
+func TestForGetCurrencyProviderList(t *testing.T) {
+	ctx := context.Background()
+	changelly := Changelly{}
+	_, err := changelly.GatewayGetFiatCurrencyList(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***")
+	if err != nil {
+		return
+	}
+}
+
 func TestForTimeFormat(t *testing.T) {
 	fmt.Println(time.Now().Format("2006-01-02T15:04:05.876Z"))
 	fmt.Println(fmt.Sprintf("PDF Generated on %s", time.Now().Format(time.RFC850)))
