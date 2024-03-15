@@ -1,0 +1,50 @@
+package merchant
+
+import (
+	"context"
+	"unibee/api/bean"
+	"unibee/internal/logic/subscription/service"
+
+	"unibee/api/merchant/subscription"
+)
+
+func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscription.CreatePreviewReq) (res *subscription.CreatePreviewRes, err error) {
+	prepare, err := service.SubscriptionCreatePreview(ctx, &service.CreatePreviewInternalReq{
+		PlanId:         req.PlanId,
+		UserId:         req.UserId,
+		Quantity:       req.Quantity,
+		GatewayId:      req.GatewayId,
+		AddonParams:    req.AddonParams,
+		VatCountryCode: req.VatCountryCode,
+		VatNumber:      req.VatNumber,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &subscription.CreatePreviewRes{
+		Plan:              bean.SimplifyPlan(prepare.Plan),
+		Quantity:          prepare.Quantity,
+		Gateway:           bean.SimplifyGateway(prepare.Gateway),
+		AddonParams:       prepare.AddonParams,
+		Addons:            prepare.Addons,
+		TotalAmount:       prepare.TotalAmount,
+		Currency:          prepare.Currency,
+		VatNumber:         prepare.VatNumber,
+		VatNumberValidate: prepare.VatNumberValidate,
+		VatCountryCode:    prepare.VatCountryCode,
+		VatCountryName:    prepare.VatCountryName,
+		TaxScale:          prepare.TaxScale,
+		Invoice: &bean.InvoiceSimplify{
+			InvoiceName:                    prepare.Invoice.InvoiceName,
+			TotalAmount:                    prepare.Invoice.TotalAmount,
+			TotalAmountExcludingTax:        prepare.Invoice.TotalAmountExcludingTax,
+			Currency:                       prepare.Invoice.Currency,
+			TaxAmount:                      prepare.Invoice.TaxAmount,
+			SubscriptionAmount:             prepare.Invoice.SubscriptionAmount,
+			SubscriptionAmountExcludingTax: prepare.Invoice.SubscriptionAmountExcludingTax,
+			Lines:                          prepare.Invoice.Lines,
+		},
+		UserId: prepare.UserId,
+		Email:  prepare.Email,
+	}, nil
+}

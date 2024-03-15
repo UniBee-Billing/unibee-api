@@ -3,13 +3,22 @@ package user
 import (
 	"context"
 	"unibee/api/bean"
+	_interface "unibee/internal/interface"
 	"unibee/internal/logic/subscription/service"
 
 	"unibee/api/user/subscription"
 )
 
 func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscription.CreatePreviewReq) (res *subscription.CreatePreviewRes, err error) {
-	prepare, err := service.SubscriptionCreatePreview(ctx, req)
+	prepare, err := service.SubscriptionCreatePreview(ctx, &service.CreatePreviewInternalReq{
+		PlanId:         req.PlanId,
+		UserId:         _interface.BizCtx().Get(ctx).User.Id,
+		Quantity:       req.Quantity,
+		GatewayId:      req.GatewayId,
+		AddonParams:    req.AddonParams,
+		VatCountryCode: req.VatCountryCode,
+		VatNumber:      req.VatNumber,
+	})
 	if err != nil {
 		return nil, err
 	}
