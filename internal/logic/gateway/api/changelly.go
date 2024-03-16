@@ -45,7 +45,7 @@ func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bea
 	urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USDT20&amountFrom=100&country=" + from.CountryCode
 	param := map[string]interface{}{}
 	responseJson, err := SendChangellyFiatRequest(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "GET", urlPath, param)
-	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", param, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
+	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", urlPath, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
 	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
 	var invertedRate float64 = 0
