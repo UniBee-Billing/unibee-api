@@ -39,9 +39,9 @@ func roundUp(value float64) int64 {
 }
 
 func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bean.GatewayCryptoFromCurrencyAmountDetailReq) (to *gateway_bean.GatewayCryptoToCurrencyAmountDetailRes, err error) {
-	if len(from.CountryCode) == 0 {
-		from.CountryCode = "FR"
-	}
+	//if len(from.CountryCode) == 0 {
+	from.CountryCode = "FR" // not all countryCode contain data
+	//}
 	urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USDT20&amountFrom=100&country=" + from.CountryCode
 	param := map[string]interface{}{}
 	responseJson, err := SendChangellyFiatRequest(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "GET", urlPath, param)
