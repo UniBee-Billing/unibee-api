@@ -44,7 +44,7 @@ func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bea
 	//}
 	urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USDT20&amountFrom=100&country=" + from.CountryCode
 	param := map[string]interface{}{}
-	responseJson, err := SendChangellyFiatRequest(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "GET", urlPath, param)
+	responseJson, err := SendChangellyFiatRequest(ctx, from.Gateway.GatewayKey, from.Gateway.GatewaySecret, "GET", urlPath, param)
 	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", urlPath, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
 	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
@@ -245,18 +245,15 @@ func (c Changelly) GatewayPaymentDetail(ctx context.Context, gateway *entity.Mer
 }
 
 func (c Changelly) GatewayRefundList(ctx context.Context, gateway *entity.MerchantGateway, gatewayPaymentId string) (res []*gateway_bean.GatewayPaymentRefundResp, err error) {
-	//TODO implement me
-	panic("implement me")
+	return nil, gerror.New("Not Support")
 }
 
 func (c Changelly) GatewayRefundDetail(ctx context.Context, gateway *entity.MerchantGateway, gatewayRefundId string, refund *entity.Refund) (res *gateway_bean.GatewayPaymentRefundResp, err error) {
-	//TODO implement me
-	panic("implement me")
+	return nil, gerror.New("Not Support")
 }
 
 func (c Changelly) GatewayRefund(ctx context.Context, payment *entity.Payment, refund *entity.Refund) (res *gateway_bean.GatewayPaymentRefundResp, err error) {
-	//TODO implement me
-	panic("implement me")
+	return nil, gerror.New("Not Support")
 }
 
 func (c Changelly) GatewayRefundCancel(ctx context.Context, payment *entity.Payment, refund *entity.Refund) (res *gateway_bean.GatewayPaymentRefundResp, err error) {
