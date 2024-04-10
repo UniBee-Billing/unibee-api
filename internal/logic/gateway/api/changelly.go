@@ -44,7 +44,7 @@ func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bea
 	//}
 	urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USDT20&amountFrom=100&country=" + from.CountryCode
 	param := map[string]interface{}{}
-	responseJson, err := SendChangellyFiatRequest(ctx, from.Gateway.GatewayKey, from.Gateway.GatewaySecret, "GET", urlPath, param)
+	responseJson, err := SendChangellyFiatRequest(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "GET", urlPath, param)
 	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", urlPath, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
 	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
@@ -72,25 +72,26 @@ func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bea
 	}, nil
 }
 
-func (c Changelly) GatewayGetFiatCurrencyList(ctx context.Context, key string, secret string) (responseJson *gjson.Json, err error) {
-	urlPath := "/v1/currencies?providerCode=moonpay&type=crypto"
-	param := map[string]interface{}{}
-	responseJson, err = SendChangellyFiatRequest(ctx, key, secret, "GET", urlPath, param)
-	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
-
-	return responseJson, err
-}
-
-func (c Changelly) GatewayGetFiatCurrencyRate(ctx context.Context, key string, secret string, from string, to string) (responseJson *gjson.Json, err error) {
-	urlPath := "/v1/offers?currencyFrom=" + from + "&currencyTo=" + to + "&amountFrom=100&country=FR"
-	param := map[string]interface{}{}
-	responseJson, err = SendChangellyFiatRequest(ctx, key, secret, "GET", urlPath, param)
-	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
-
-	return responseJson, err
-}
+//
+//func (c Changelly) GatewayGetFiatCurrencyList(ctx context.Context, key string, secret string) (responseJson *gjson.Json, err error) {
+//	urlPath := "/v1/currencies?providerCode=moonpay&type=crypto"
+//	param := map[string]interface{}{}
+//	responseJson, err = SendChangellyFiatRequest(ctx, key, secret, "GET", urlPath, param)
+//	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
+//	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+//
+//	return responseJson, err
+//}
+//
+//func (c Changelly) GatewayGetFiatCurrencyRate(ctx context.Context, key string, secret string, from string, to string) (responseJson *gjson.Json, err error) {
+//	urlPath := "/v1/offers?currencyFrom=" + from + "&currencyTo=" + to + "&amountFrom=100&country=FR"
+//	param := map[string]interface{}{}
+//	responseJson, err = SendChangellyFiatRequest(ctx, key, secret, "GET", urlPath, param)
+//	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
+//	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+//
+//	return responseJson, err
+//}
 
 func (c Changelly) GatewayGetCurrency(ctx context.Context, key string, secret string) (responseJson *gjson.Json, err error) {
 	urlPath := "/api/payment/v1/currencies"
