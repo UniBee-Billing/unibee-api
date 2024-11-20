@@ -25,7 +25,7 @@ func (t TaskUserDiscountExport) Header() interface{} {
 
 func (t TaskUserDiscountExport) PageData(ctx context.Context, page int, count int, task *entity.MerchantBatchTask) ([]interface{}, error) {
 	var mainList = make([]interface{}, 0)
-	if task == nil && task.MerchantId <= 0 {
+	if task == nil || task.MerchantId <= 0 {
 		return mainList, nil
 	}
 	merchant := query.GetMerchantById(ctx, task.MerchantId)
@@ -48,7 +48,17 @@ func (t TaskUserDiscountExport) PageData(ctx context.Context, page int, count in
 		Page:       page,
 		Count:      count,
 	}
+	timeZone := 0
+	timeZoneStr := fmt.Sprintf("UTC")
 	if payload != nil {
+		if value, ok := payload["timeZone"].(float64); ok {
+			timeZone = int(value)
+			if timeZone > 0 {
+				timeZoneStr = fmt.Sprintf("UTC+%d", timeZone)
+			} else if timeZone < 0 {
+				timeZoneStr = fmt.Sprintf("UTC%d", timeZone)
+			}
+		}
 		if value, ok := payload["sortField"].(string); ok {
 			req.SortField = value
 		}
@@ -79,6 +89,14 @@ func (t TaskUserDiscountExport) PageData(ctx context.Context, page int, count in
 			if one.Plan == nil {
 				one.Plan = &bean.Plan{}
 			}
+			recurring := "No"
+			if one.Recurring == 1 {
+				recurring = "Yes"
+			}
+			statusStr := "Finished"
+			if one.Status == 2 {
+				statusStr = "Rollback"
+			}
 			mainList = append(mainList, &ExportUserDiscountEntity{
 				Id:             fmt.Sprintf("%v", one.Id),
 				UserId:         fmt.Sprintf("%v", one.User.Id),
@@ -91,12 +109,15 @@ func (t TaskUserDiscountExport) PageData(ctx context.Context, page int, count in
 				ExternalPlanId: fmt.Sprintf("%v", one.Plan.ExternalPlanId),
 				PlanName:       one.Plan.PlanName,
 				Code:           one.Code,
+				Status:         statusStr,
 				SubscriptionId: one.SubscriptionId,
 				PaymentId:      one.PaymentId,
 				InvoiceId:      one.InvoiceId,
-				CreateTime:     gtime.NewFromTimeStamp(one.CreateTime),
+				CreateTime:     gtime.NewFromTimeStamp(one.CreateTime + int64(timeZone*3600)),
 				ApplyAmount:    utility.ConvertCentToDollarStr(one.ApplyAmount, one.Currency),
 				Currency:       one.Currency,
+				Recurring:      recurring,
+				TimeZone:       timeZoneStr,
 			})
 		}
 	}
@@ -114,6 +135,7 @@ type ExportUserDiscountEntity struct {
 	Email          string      `json:"Email"               comment:""`
 	MerchantName   string      `json:"MerchantName"        comment:""`
 	PlanName       string      `json:"PlanName"            comment:""`
+	Status         string      `json:"Status"            comment:""`
 	Code           string      `json:"Code"            comment:""`
 	SubscriptionId string      `json:"SubscriptionId"  comment:""`
 	PaymentId      string      `json:"PaymentId"       comment:""`
@@ -121,4 +143,6 @@ type ExportUserDiscountEntity struct {
 	CreateTime     *gtime.Time `json:"CreateTime"      layout:"2006-01-02 15:04:05" comment:""`
 	ApplyAmount    string      `json:"ApplyAmount"     comment:""`
 	Currency       string      `json:"Currency"        comment:""`
+	Recurring      string      `json:"recurring"      description:"is recurring apply, Yes|No"` // is recurring apply, 0-no, 1-yes
+	TimeZone       string      `json:"TimeZone"         comment:""`
 }
