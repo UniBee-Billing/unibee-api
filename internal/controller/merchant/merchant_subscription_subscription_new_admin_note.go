@@ -2,15 +2,11 @@ package merchant
 
 import (
 	"context"
-	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	dao "unibee/internal/dao/default"
 	_interface "unibee/internal/interface"
 	entity "unibee/internal/model/entity/default"
 	"unibee/utility"
-
-	"github.com/gogf/gf/v2/errors/gcode"
-	"github.com/gogf/gf/v2/errors/gerror"
 
 	"unibee/api/merchant/subscription"
 )
@@ -25,9 +21,6 @@ func (c *ControllerSubscription) NewAdminNote(ctx context.Context, req *subscrip
 	}
 
 	_, err = dao.SubscriptionAdminNote.Ctx(ctx).Data(note).OmitNil().Insert(note)
-	if err != nil {
-		g.Log().Printf(ctx, "NewAdminNote :%s", err.Error())
-		return nil, gerror.NewCode(gcode.New(500, "server error", nil))
-	}
-	return
+	utility.AssertError(err, "Save Error")
+	return &subscription.NewAdminNoteRes{}, nil
 }
