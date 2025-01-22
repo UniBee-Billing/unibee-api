@@ -9,9 +9,7 @@ import (
 
 func TestForCreateNewUnitPay(t *testing.T) {
 	unitpay := &UnitPay{}
-	//_, _, _ = unitpay.GatewayTest(context.Background(), "423641", "***REMOVED***") // indigo prod test key
 	_, _, _ = unitpay.GatewayTest(context.Background(), "443597", "***REMOVED***") // indigo unibee staging test key
-	//_, _, _ = unitpay.GatewayTest(context.Background(), "443598", "b7bd68017bd0edb89258ef3b068f7771") // indigo x prod key
 }
 
 func TestForGetUnitPay(t *testing.T) {
