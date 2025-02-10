@@ -32,6 +32,7 @@ func (c UnitpayWebhook) GatewayNewPaymentMethodRedirect(r *ghttp.Request, gatewa
 }
 
 func (c UnitpayWebhook) GatewayCheckAndSetupWebhook(ctx context.Context, gateway *entity.MerchantGateway) (err error) {
+	_ = query.UpdateGatewayWebhookSecret(ctx, gateway.Id, gateway.GatewaySecret)
 	return nil
 }
 
