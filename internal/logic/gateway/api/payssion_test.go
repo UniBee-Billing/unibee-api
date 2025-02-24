@@ -10,7 +10,7 @@ import (
 
 func TestForPayssion(t *testing.T) {
 	pay := &Payssion{}
-	_, _, _ = pay.GatewayTest(context.Background(), "sandbox_6340c0569ae5339c", "***REMOVED***")
+	_, _, _ = pay.GatewayTest(context.Background(), "sandbox_6340c0569ae5339c", "***REMOVED***", "")
 }
 
 func TestForPayssionGetPaymentDetail(t *testing.T) {
