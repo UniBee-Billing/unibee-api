@@ -33,20 +33,18 @@ type Alipay struct {
 func (c Alipay) GatewayInfo(ctx context.Context) *_interface.GatewayInfo {
 	return &_interface.GatewayInfo{
 		Name:                          "Alipay",
-		Description:                   "Antom Online Card Payments, Use public and private keys to secure the Alipay payment.",
+		Description:                   "Antom Online Payments(Card), Use public and private keys to secure the Alipay payment.",
 		DisplayName:                   "Alipay",
 		GatewayWebsiteLink:            "https://global.alipay.com/platform/site/ihome",
 		GatewayWebhookIntegrationLink: "",
 		Sort:                          91,
-		//GatewayLogo:                   "https://api.unibee.top/oss/file/d76q5bxsotbt0uzajb.png",
-		//GatewayIcons:                  []string{"https://api.unibee.top/oss/file/d76q5bxsotbt0uzajb.png"},
-		GatewayLogo:       "https://api.unibee.top/oss/file/d7xy50zqf0iae7q9s6.png",
-		GatewayIcons:      []string{"https://api.unibee.top/oss/file/d7xy50zqf0iae7q9s6.png"},
-		GatewayType:       consts.GatewayTypeCard,
-		SubGatewayName:    "Client Id",
-		PublicKeyName:     "Alipay Public Key",
-		PrivateSecretName: "Merchant Private Key",
-		Host:              "https://open-de-global.alipay.com",
+		GatewayLogo:                   "https://api.unibee.top/oss/file/d7xy50zqf0iae7q9s6.png",
+		GatewayIcons:                  []string{"https://api.unibee.top/oss/file/d7xy50zqf0iae7q9s6.png"},
+		GatewayType:                   consts.GatewayTypeCard,
+		SubGatewayName:                "Client Id",
+		PublicKeyName:                 "Alipay Public Key",
+		PrivateSecretName:             "Merchant Private Key",
+		Host:                          "https://open-de-global.alipay.com",
 	}
 }
 
@@ -70,10 +68,10 @@ func (c Alipay) GatewayTest(ctx context.Context, key string, secret string, subG
 		key, false)
 
 	payRequest, request := pay.NewAlipayPayRequest()
-	request.PaymentRequestId = "paymentRequestId01"
+	request.PaymentRequestId = fmt.Sprintf("paymentRequestId01%d", gtime.Now().Timestamp())
 	order := &model.Order{}
 	order.OrderDescription = "antom test order"
-	order.ReferenceOrderId = "3232db07-91f7-4364-85bc-829a4c1c653f"
+	order.ReferenceOrderId = fmt.Sprintf("3232db07-91f7-4364-85bc-829a4c1c653f-%d", gtime.Now().Timestamp())
 	order.OrderAmount = model.NewAmount("4200", "EUR")
 	order.Buyer = &model.Buyer{
 		BuyerEmail: "mail@hotmail.com",
