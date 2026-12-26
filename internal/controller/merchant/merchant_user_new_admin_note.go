@@ -13,6 +13,7 @@ import (
 
 func (c *ControllerUser) NewAdminNote(ctx context.Context, req *user.NewAdminNoteReq) (res *user.NewAdminNoteRes, err error) {
 	utility.Assert(_interface.Context().Get(ctx).MerchantMember != nil, "invalid token")
+	requireMerchantUser(ctx, req.UserId)
 	utility.Assert(len(req.Note) < 20000, "note too long")
 	note := &entity.UserAdminNote{
 		UserId:           req.UserId,

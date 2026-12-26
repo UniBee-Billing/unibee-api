@@ -37,7 +37,7 @@ func (c *ControllerPlan) CodeApplyPreview(ctx context.Context, req *plan.CodeApp
 		return &plan.CodeApplyPreviewRes{
 			Valid:          false,
 			DiscountAmount: 0,
-			DiscountCode:   nil,
+			DiscountCode:   bean.PublicDiscountFromMerchantDiscountCode(nil),
 			FailureReason:  i18n.LocalizationFormat(ctx, "{#DiscountCodeInvalid}"),
 		}, nil
 	}
@@ -70,7 +70,7 @@ func (c *ControllerPlan) CodeApplyPreview(ctx context.Context, req *plan.CodeApp
 	return &plan.CodeApplyPreviewRes{
 		Valid:          canApply,
 		DiscountAmount: discountAmount,
-		DiscountCode:   bean.SimplifyMerchantDiscountCodeWithTargetCurrency(ctx, oneDiscount, currency),
+		DiscountCode:   bean.PublicDiscountFromMerchantDiscountCode(bean.SimplifyMerchantDiscountCodeWithTargetCurrency(ctx, oneDiscount, currency)),
 		FailureReason:  message,
 	}, nil
 }

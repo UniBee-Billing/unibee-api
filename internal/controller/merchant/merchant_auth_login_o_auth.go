@@ -54,7 +54,7 @@ func (c *ControllerAuth) LoginOAuth(ctx context.Context, req *auth.LoginOAuthReq
 	if merchantMember.TotpValidatorType > 0 && len(merchantMember.TotpValidatorSecret) > 0 && !totp.IsClientIdentityValid(ctx, merchantMember.Email, _interface.Context().Get(ctx).ClientIdentity) {
 		// need totp validate, not needed for every login
 		utility.Assert(len(req.TotpCode) > 0, "2FA Code Needed")
-		utility.Assert(totp.ValidateMerchantMemberTotp(ctx, merchantMember.TotpValidatorType, merchantMember.Email, merchantMember.TotpValidatorSecret, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
+		utility.Assert(totp.ValidateMerchantMemberTotp(ctx, merchantMember, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
 	}
 
 	// 9. Generate system JWT token

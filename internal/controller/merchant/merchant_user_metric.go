@@ -22,6 +22,7 @@ func (c *ControllerMetric) UserMetric(ctx context.Context, req *metric.UserMetri
 		user = query.GetUserAccountByExternalUserId(ctx, _interface.GetMerchantId(ctx), req.ExternalUserId)
 	}
 	utility.Assert(user != nil, "user not found")
+	utility.Assert(user.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 	if _interface.Context().Get(ctx).IsAdminPortalCall {
 		req.ReloadCache = true
 	}

@@ -29,12 +29,12 @@ func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscri
 		return nil, err
 	}
 	return &subscription.CreatePreviewRes{
-		Plan:                      bean.SimplifyPlan(prepare.Plan),
+		Plan:                      bean.CustomerPlanView(bean.SimplifyPlan(prepare.Plan)),
 		TrialEnd:                  prepare.TrialEnd,
 		Quantity:                  prepare.Quantity,
-		Gateway:                   detail.ConvertGatewayDetail(ctx, prepare.Gateway),
+		Gateway:                   detail.UserGatewayFromGateway(detail.ConvertGatewayDetail(ctx, prepare.Gateway)),
 		AddonParams:               prepare.AddonParams,
-		Addons:                    prepare.Addons,
+		Addons:                    bean.CustomerPlanAddonList(prepare.Addons),
 		OriginAmount:              prepare.OriginAmount,
 		TotalAmount:               prepare.TotalAmount,
 		DiscountAmount:            prepare.DiscountAmount,
@@ -47,7 +47,7 @@ func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscri
 		Invoice:                   prepare.Invoice,
 		UserId:                    prepare.UserId,
 		Email:                     prepare.Email,
-		Discount:                  prepare.Discount,
+		Discount:                  bean.PublicDiscountFromMerchantDiscountCode(prepare.Discount),
 		VatNumberValidateMessage:  prepare.VatNumberValidateMessage,
 		DiscountMessage:           prepare.DiscountMessage,
 		OtherActiveSubscriptionId: prepare.OtherActiveSubscriptionId,

@@ -21,7 +21,7 @@ func (c *ControllerMember) ResetTotp(ctx context.Context, req *member.ResetTotpR
 		return &member.ResetTotpRes{}, nil
 	}
 	utility.Assert(len(req.TotpCode) > 0, "Invalid 2FA Code")
-	utility.Assert(totp.ValidateMerchantMemberTotp(ctx, one.TotpValidatorType, one.Email, one.TotpValidatorSecret, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
+	utility.Assert(totp.ValidateMerchantMemberTotp(ctx, one, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
 	_, err = dao.MerchantMember.Ctx(ctx).Data(g.Map{
 		dao.MerchantMember.Columns().TotpValidatorSecret: "",
 		dao.MerchantMember.Columns().TotpValidatorType:   0,

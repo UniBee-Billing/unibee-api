@@ -26,6 +26,7 @@ func (c *ControllerSubscription) UserPendingCryptoSubscriptionDetail(ctx context
 		user = query.GetUserAccountById(ctx, req.UserId)
 	}
 	utility.Assert(user != nil, "user not found")
+	utility.Assert(user.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 	one := query.GetLatestCreateOrProcessingSubscriptionByUserId(ctx, user.Id, _interface.GetMerchantId(ctx), req.ProductId)
 	if one != nil {
 		gateway := query.GetGatewayById(ctx, one.GatewayId)

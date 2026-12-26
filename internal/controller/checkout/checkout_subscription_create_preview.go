@@ -2,6 +2,8 @@ package checkout
 
 import (
 	"context"
+	"unibee/api/bean"
+	"unibee/api/bean/detail"
 	subscription2 "unibee/api/merchant/subscription"
 	_interface "unibee/internal/interface/context"
 	"unibee/internal/query"
@@ -30,9 +32,7 @@ func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscri
 		AddonParams:            req.AddonParams,
 		VatCountryCode:         req.VatCountryCode,
 		VatNumber:              req.VatNumber,
-		TaxPercentage:          req.TaxPercentage,
 		DiscountCode:           req.DiscountCode,
-		TrialEnd:               req.TrialEnd,
 		ApplyPromoCredit:       req.ApplyPromoCredit,
 		ApplyPromoCreditAmount: req.ApplyPromoCreditAmount,
 	})
@@ -40,31 +40,30 @@ func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscri
 		return nil, err
 	}
 	return &subscription.CreatePreviewRes{
-		Plan:                           preview.Plan,
-		TrialEnd:                       preview.TrialEnd,
-		Quantity:                       preview.Quantity,
-		Gateway:                        preview.Gateway,
-		AddonParams:                    preview.AddonParams,
-		Addons:                         preview.Addons,
-		TaxPercentage:                  preview.TaxPercentage,
-		SubscriptionAmountExcludingTax: preview.Invoice.SubscriptionAmountExcludingTax,
-		TaxAmount:                      preview.Invoice.TaxAmount,
-		DiscountAmount:                 preview.DiscountAmount,
-		TotalAmount:                    preview.TotalAmount,
-		OriginAmount:                   preview.OriginAmount,
-		Currency:                       preview.Currency,
-		VatNumber:                      preview.VatNumber,
-		VatNumberValidate:              preview.VatNumberValidate,
-		VatCountryCode:                 preview.VatCountryCode,
-		VatCountryName:                 preview.VatCountryName,
-		Invoice:                        preview.Invoice,
-		UserId:                         preview.UserId,
-		Email:                          preview.Email,
-		Discount:                       preview.Discount,
-		VatNumberValidateMessage:       preview.VatNumberValidateMessage,
-		DiscountMessage:                preview.DiscountMessage,
-		OtherPendingCryptoSubscription: preview.OtherPendingCryptoSubscription,
-		OtherActiveSubscriptionId:      preview.OtherActiveSubscriptionId,
-		ApplyPromoCredit:               preview.ApplyPromoCredit,
+		Plan:                              bean.PublicPlanFromPlan(preview.Plan),
+		TrialEnd:                          preview.TrialEnd,
+		Quantity:                          preview.Quantity,
+		Gateway:                           detail.PublicGatewayFromGateway(preview.Gateway),
+		AddonParams:                       preview.AddonParams,
+		Addons:                            bean.PublicPlanAddonDetailList(preview.Addons),
+		TaxPercentage:                     preview.TaxPercentage,
+		SubscriptionAmountExcludingTax:    preview.Invoice.SubscriptionAmountExcludingTax,
+		TaxAmount:                         preview.Invoice.TaxAmount,
+		DiscountAmount:                    preview.DiscountAmount,
+		TotalAmount:                       preview.TotalAmount,
+		OriginAmount:                      preview.OriginAmount,
+		Currency:                          preview.Currency,
+		VatNumber:                         preview.VatNumber,
+		VatNumberValidate:                 preview.VatNumberValidate,
+		VatCountryCode:                    preview.VatCountryCode,
+		VatCountryName:                    preview.VatCountryName,
+		Invoice:                           subscription.CheckoutPreviewInvoiceFromInvoice(preview.Invoice),
+		UserId:                            preview.UserId,
+		Discount:                          bean.PublicDiscountFromMerchantDiscountCode(preview.Discount),
+		VatNumberValidateMessage:          preview.VatNumberValidateMessage,
+		DiscountMessage:                   preview.DiscountMessage,
+		HasOtherPendingCryptoSubscription: preview.OtherPendingCryptoSubscription != nil,
+		OtherActiveSubscriptionId:         preview.OtherActiveSubscriptionId,
+		ApplyPromoCredit:                  preview.ApplyPromoCredit,
 	}, nil
 }

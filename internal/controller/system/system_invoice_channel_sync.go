@@ -8,5 +8,6 @@ import (
 )
 
 func (c *ControllerInvoice) ChannelSync(ctx context.Context, req *invoice.ChannelSyncReq) (res *invoice.ChannelSyncRes, err error) {
+	assertSystemAdmin(ctx)
 	return nil, gerror.NewCode(gcode.CodeNotImplemented)
 }

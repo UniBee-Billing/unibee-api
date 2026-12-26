@@ -11,6 +11,7 @@ import (
 )
 
 func (c *ControllerRefund) GatewayDetail(ctx context.Context, req *refund.GatewayDetailReq) (res *refund.GatewayDetailRes, err error) {
+	assertSystemAdmin(ctx)
 	one := query.GetRefundByRefundId(ctx, req.RefundId)
 	utility.Assert(one != nil, "refund not found")
 	gateway := query.GetGatewayById(ctx, one.GatewayId)

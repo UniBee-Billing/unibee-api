@@ -2,6 +2,7 @@ package user
 
 import (
 	"context"
+	"unibee/api/bean/detail"
 	"unibee/api/user/plan"
 	"unibee/internal/cmd/config"
 	"unibee/internal/consts"
@@ -43,5 +44,9 @@ func (c *ControllerPlan) List(ctx context.Context, req *plan.ListReq) (res *plan
 			}
 		}
 	}
-	return &plan.ListRes{Plans: publishPlans, Total: total}, nil
+	publicPlans := make([]*detail.PublicPlanDetail, 0, len(publishPlans))
+	for _, one := range publishPlans {
+		publicPlans = append(publicPlans, detail.ConvertToPublicPlanDetail(ctx, one))
+	}
+	return &plan.ListRes{Plans: publicPlans, Total: total}, nil
 }

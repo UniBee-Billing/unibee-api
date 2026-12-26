@@ -11,6 +11,7 @@ import (
 )
 
 func (c *ControllerPayment) PaymentGatewayCheck(ctx context.Context, req *payment.PaymentGatewayCheckReq) (res *payment.PaymentGatewayCheckRes, err error) {
+	assertSystemAdmin(ctx)
 	one := query.GetPaymentByPaymentId(ctx, req.PaymentId)
 	utility.Assert(one != nil, "payment not found")
 	invoice := query.GetInvoiceByInvoiceId(ctx, one.InvoiceId)

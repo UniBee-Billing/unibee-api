@@ -74,7 +74,7 @@ func checkInvoice(one *detail.InvoiceDetail) {
 
 func CreateInvoice(ctx context.Context, merchantId uint64, req *invoice.NewReq) (res *invoice.NewRes, err error) {
 	user := query.GetUserAccountById(ctx, req.UserId)
-	utility.Assert(user != nil, fmt.Sprintf("send user not found:%d", req.UserId))
+	utility.Assert(user != nil && user.MerchantId == merchantId, fmt.Sprintf("send user not found:%d", req.UserId))
 	utility.Assert(len(user.Email) > 0, fmt.Sprintf("send user email not found:%d", req.UserId))
 	if req.GatewayId <= 0 {
 		gatewayId, _ := strconv.ParseUint(user.GatewayId, 10, 64)
@@ -84,7 +84,7 @@ func CreateInvoice(ctx context.Context, merchantId uint64, req *invoice.NewReq) 
 	}
 	utility.Assert(req.GatewayId > 0, "invalid gatewayId")
 	gateway := query.GetGatewayById(ctx, req.GatewayId)
-	utility.Assert(gateway != nil, "gateway not found")
+	utility.Assert(gateway != nil && gateway.MerchantId == merchantId, "invalid gatewayId")
 	metadata := map[string]interface{}{}
 	detail.CopyGatewayCompanyIssuer(gateway, metadata)
 
@@ -188,7 +188,7 @@ func EditInvoice(ctx context.Context, req *invoice.EditReq) (res *invoice.EditRe
 	utility.Assert(one.IsDeleted == 0, "invoice is deleted")
 	if req.GatewayId > 0 {
 		gateway := query.GetGatewayById(ctx, req.GatewayId)
-		utility.Assert(gateway != nil, "gateway not found")
+		utility.Assert(gateway != nil && gateway.MerchantId == one.MerchantId, "invalid gatewayId")
 	} else {
 		req.GatewayId = one.GatewayId
 	}

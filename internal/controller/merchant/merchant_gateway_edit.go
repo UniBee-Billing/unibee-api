@@ -9,6 +9,7 @@ import (
 )
 
 func (c *ControllerGateway) Edit(ctx context.Context, req *gateway.EditReq) (res *gateway.EditRes, err error) {
+	requireMerchantOwner(ctx)
 	if req.CompanyIssuer != nil {
 		if req.Metadata == nil {
 			metadata := map[string]interface{}{}

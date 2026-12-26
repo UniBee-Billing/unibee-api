@@ -21,6 +21,6 @@ func (c *ControllerGateway) List(ctx context.Context, req *gateway.ListReq) (res
 		}
 	}
 	return &gateway.ListRes{
-		Gateways: gateway2.ConvertGatewayList(ctx, list),
+		Gateways: gateway2.ConvertPublicGatewayList(ctx, list),
 	}, nil
 }

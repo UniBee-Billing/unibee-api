@@ -8,6 +8,9 @@ import (
 )
 
 func (c *ControllerPayment) MethodNew(ctx context.Context, req *payment.MethodNewReq) (res *payment.MethodNewRes, err error) {
+	if len(req.SubscriptionId) > 0 {
+		assertCurrentUserSubscription(ctx, req.SubscriptionId)
+	}
 	url, one := method.NewPaymentMethod(ctx, &method.NewPaymentMethodInternalReq{
 		MerchantId:     _interface.GetMerchantId(ctx),
 		UserId:         _interface.Context().Get(ctx).User.Id,

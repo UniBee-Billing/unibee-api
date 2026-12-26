@@ -15,6 +15,7 @@ func (c *ControllerGateway) Detail(ctx context.Context, req *gateway.DetailReq) 
 	if req.GatewayId != nil {
 		one := query.GetGatewayById(ctx, *req.GatewayId)
 		utility.Assert(one != nil, "Gateway not found")
+		utility.Assert(one.MerchantId == _interface.GetMerchantId(ctx), "Gateway not found")
 		return &gateway.DetailRes{Gateway: detail.ConvertGatewayDetail(ctx, one)}, nil
 	} else {
 		one := query.GetDefaultGatewayByGatewayName(ctx, _interface.GetMerchantId(ctx), *req.GatewayName)

@@ -17,6 +17,9 @@ func (c *ControllerPlan) Delete(ctx context.Context, req *plan.DeleteReq) (res *
 		utility.Assert(one != nil, fmt.Sprintf("Plan not found by externalPlanId:%s", req.ExternalPlanId))
 		req.PlanId = one.Id
 	}
+	if req.PlanId > 0 {
+		requireMerchantPlan(ctx, req.PlanId)
+	}
 	_, err = plan2.PlanDelete(ctx, req.PlanId)
 	if err != nil {
 		return nil, err

@@ -8,6 +8,7 @@ import (
 	"unibee/internal/logic/jwt"
 	"unibee/internal/logic/merchant"
 	"unibee/internal/logic/middleware/license"
+	"unibee/internal/logic/otp"
 	"unibee/internal/query"
 	"unibee/utility"
 
@@ -17,15 +18,18 @@ import (
 )
 
 func (c *ControllerAuth) RegisterVerify(ctx context.Context, req *auth.RegisterVerifyReq) (res *auth.RegisterVerifyRes, err error) {
-	verificationCode, err := g.Redis().Get(ctx, CacheKeyMerchantRegisterPrefix+req.Email+"-verify")
-	utility.AssertError(err, "Server Error")
-	utility.Assert(verificationCode != nil, "Invalid Code")
-	utility.Assert((verificationCode.String()) == req.VerificationCode, "Invalid Code")
+	otp.VerifyAndConsumeOrAssert(
+		ctx,
+		otp.Key(otp.FlowMerchantRegister, 0, req.Email),
+		req.VerificationCode,
+	)
 	userStr, err := g.Redis().Get(ctx, CacheKeyMerchantRegisterPrefix+req.Email)
 	utility.AssertError(err, "Server Error")
 	utility.Assert(userStr != nil, "Invalid Code")
 	var createMerchantReq *merchant.CreateMerchantInternalReq
 	err = json.Unmarshal([]byte(userStr.String()), &createMerchantReq)
+	utility.AssertError(err, "Invalid registration data")
+	utility.Assert(createMerchantReq != nil, "Invalid registration data")
 
 	list := query.GetActiveMerchantList(ctx)
 	if len(list) > 2 {
@@ -42,6 +46,7 @@ func (c *ControllerAuth) RegisterVerify(ctx context.Context, req *auth.RegisterV
 
 	_, member, err := merchant.CreateMerchant(ctx, createMerchantReq)
 	utility.AssertError(err, "CreateMerchant Error")
+	_, _ = g.Redis().Del(ctx, CacheKeyMerchantRegisterPrefix+req.Email)
 
 	// 9. Generate system JWT token
 	token, err := jwt.CreateMemberPortalToken(ctx, jwt.TOKENTYPEMERCHANTMember, member.MerchantId, member.Id, member.Email)

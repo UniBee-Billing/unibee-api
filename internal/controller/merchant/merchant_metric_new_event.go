@@ -23,6 +23,7 @@ func (c *ControllerMetric) NewEvent(ctx context.Context, req *metric.NewEventReq
 		one = query.GetUserAccountByExternalUserId(ctx, _interface.GetMerchantId(ctx), req.ExternalUserId)
 	}
 	utility.Assert(one != nil, "user not found, should provides one of three options, UserId, ExternalUserId, or Email")
+	utility.Assert(one.MerchantId == _interface.GetMerchantId(ctx), "user not found, should provides one of three options, UserId, ExternalUserId, or Email")
 	//if one == nil {
 	//	return nil, gerror.New("user not found, should provides one of three options, UserId, ExternalUserId, or Email")
 	//}

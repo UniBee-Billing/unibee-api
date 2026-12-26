@@ -1,10 +1,14 @@
 package bean
 
 import (
+	"context"
 	"fmt"
 	"github.com/gogf/gf/v2/encoding/gjson"
 	"strconv"
+	_interface "unibee/internal/interface/context"
+	"unibee/internal/model"
 	entity "unibee/internal/model/entity/default"
+	"unibee/utility"
 )
 
 type NewUser struct {
@@ -79,7 +83,7 @@ type UserAccount struct {
 	Custom             string                 `json:"custom" dc:"Custom"`
 }
 
-func SimplifyUserAccount(one *entity.UserAccount) *UserAccount {
+func simplifyUserAccount(one *entity.UserAccount, maskMetadata bool) *UserAccount {
 	if one == nil {
 		return nil
 	}
@@ -97,6 +101,9 @@ func SimplifyUserAccount(one *entity.UserAccount) *UserAccount {
 	//	_interface.Context().Get(ctx).IsOpenApiCall {
 	//
 	//}
+	if maskMetadata {
+		metadata = utility.MaskSensitiveMetadata(metadata)
+	}
 	return &UserAccount{
 		Id:                 one.Id,
 		MerchantId:         one.MerchantId,
@@ -149,4 +156,34 @@ func SimplifyUserAccount(one *entity.UserAccount) *UserAccount {
 		Metadata:           metadata,
 		Custom:             one.Custom,
 	}
+}
+
+func SimplifyUserAccount(one *entity.UserAccount) *UserAccount {
+	return simplifyUserAccount(one, false)
+}
+func SimplifyUserAccountWithoutMetadataMask(one *entity.UserAccount) *UserAccount {
+	return simplifyUserAccount(one, false)
+}
+func SimplifyUserAccountWithContext(ctx context.Context, one *entity.UserAccount) *UserAccount {
+	return simplifyUserAccount(one, ShouldMaskUserMetadataForPortal(ctx))
+}
+func SimplifyUserAccountWithMetadataMask(one *entity.UserAccount) *UserAccount {
+	return simplifyUserAccount(one, true)
+}
+func ShouldMaskUserMetadataForPortal(ctx context.Context) bool {
+	c := safeContextData(ctx)
+	return c != nil && !c.IsOpenApiCall && (c.IsAdminPortalCall || c.User != nil)
+}
+func safeContextData(ctx context.Context) (data *model.Context) {
+	defer func() {
+		if recover() != nil {
+			data = nil
+		}
+	}()
+	return _interface.Context().Get(ctx)
+}
+
+func IsCustomerPortalContext(ctx context.Context) bool {
+	c := safeContextData(ctx)
+	return c != nil && c.User != nil && !c.IsAdminPortalCall && !c.IsOpenApiCall
 }

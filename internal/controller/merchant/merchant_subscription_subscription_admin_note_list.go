@@ -9,6 +9,7 @@ import (
 )
 
 func (c *ControllerSubscription) AdminNoteList(ctx context.Context, req *subscription.AdminNoteListReq) (res *subscription.AdminNoteListRes, err error) {
+	requireMerchantSubscription(ctx, req.SubscriptionId)
 	var mainList []*entity.SubscriptionAdminNote
 	if req.Count <= 0 {
 		req.Count = 20

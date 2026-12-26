@@ -10,6 +10,7 @@ import (
 )
 
 func (c *ControllerSubscription) TestClockWalk(ctx context.Context, req *subscription.TestClockWalkReq) (res *subscription.TestClockWalkRes, err error) {
+	assertSystemAdmin(ctx)
 	clock, err := testclock.WalkSubscriptionToTestClock(ctx, req.SubscriptionId, req.NewTestClock)
 	if err != nil {
 		return nil, err

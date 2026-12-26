@@ -20,6 +20,7 @@ func (c *ControllerSubscription) UserPendingCryptoSubscriptionDetail(ctx context
 		if gateway.GatewayType == consts.GatewayTypeCrypto {
 			subscriptionDetail, err := detail.SubscriptionDetail(ctx, one.SubscriptionId)
 			if err == nil {
+				scrubSubscriptionDetailMerchantMember(subscriptionDetail)
 				return &subscription.UserPendingCryptoSubscriptionDetailRes{
 					Subscription: subscriptionDetail,
 				}, nil

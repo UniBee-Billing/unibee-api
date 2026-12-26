@@ -1,6 +1,7 @@
 package utility
 
 import (
+	cryptorand "crypto/rand"
 	"encoding/base64"
 	"fmt"
 	"github.com/gogf/gf/v2/os/gtime"
@@ -94,12 +95,13 @@ func CreateRefundId() string {
 
 const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
-var seededRand = rand.New(rand.NewSource(time.Now().UnixNano()))
-
 func GenerateRandomCode(length int) string {
 	b := make([]byte, length)
+	if _, err := cryptorand.Read(b); err != nil {
+		panic(fmt.Errorf("generate secure random code: %w", err))
+	}
 	for i := range b {
-		b[i] = charset[seededRand.Intn(len(charset))]
+		b[i] = charset[int(b[i])&(len(charset)-1)]
 	}
 	return string(b)
 }

@@ -135,23 +135,8 @@ func Init() {
 
 	SetupDefaultConfigs(ctx)
 
-	// print configs
-	fmt.Printf("Env:")
-	fmt.Println(gcfg.Instance().Get(ctx, "env"))
-	fmt.Printf("mode:")
-	fmt.Println(gcfg.Instance().Get(ctx, "mode"))
-	fmt.Println("Server Config:")
-	fmt.Println(gcfg.Instance().Get(ctx, "server"))
-	fmt.Println("Logger Config:")
-	fmt.Println(gcfg.Instance().Get(ctx, "logger"))
-	fmt.Println("Database Config:")
-	fmt.Println(gcfg.Instance().Get(ctx, "database"))
-	fmt.Println("Redis Config:")
-	fmt.Println(gcfg.Instance().Get(ctx, "redis"))
-	fmt.Println("Auth Config:")
-	fmt.Println(gcfg.Instance().Get(ctx, "auth"))
-	fmt.Println("OAuth Config:")
-	fmt.Println(gcfg.Instance().Get(ctx, "oauth"))
+	// Configuration may contain credentials. Do not dump it to stdout.
+	fmt.Printf("Configuration loaded for env=%s mode=%s\n", GetConfigInstance().Env, GetConfigInstance().Mode)
 }
 
 type Nacos struct {
@@ -177,7 +162,7 @@ func SetupDefaultConfigs(ctx context.Context) {
 	setUpDefaultConfig(serverConfig, "hostedPagePath", unibeeHostedUrl, "")
 	setUpDefaultConfig(serverConfig, "analyticsPath", unibeeAnalyticsUrl, "")
 	setUpDefaultConfig(serverConfig, "jwtKey", serverJwtKey, "3^&secret-key-for-UniBee*1!8*")
-	serverConfig["openapiPath"] = "/api.json"
+	configurePublicDocs(serverConfig, fmt.Sprint(config["env"]))
 	setUpDefaultConfig(serverConfig, "swaggerPath", swaggerPath, "") ///swagger
 	if serverConfig["domainPath"] == nil {
 		glog.Errorf(ctx, "server.domainPath not set")

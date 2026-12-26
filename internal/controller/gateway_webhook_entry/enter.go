@@ -78,7 +78,7 @@ func GatewayRedirectEntrance(r *ghttp.Request) {
 	if len(targetUrl) > 0 {
 		r.Response.RedirectTo(targetUrl)
 	} else {
-		r.Response.Writeln(utility.FormatToJsonString(redirect))
+		r.Response.Writeln("Payment redirect unavailable")
 	}
 }
 

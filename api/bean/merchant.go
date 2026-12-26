@@ -1,14 +1,32 @@
 package bean
 
 import (
-	"fmt"
-	"github.com/gogf/gf/v2/encoding/gjson"
 	"strings"
 	entity "unibee/internal/model/entity/default"
-	"unibee/utility"
 )
 
+// Merchant is the seller-facing (customer/public) merchant DTO. It only carries
+// brand-level public fields used to render plans, checkout pages and invoice
+// branding. Legal billing fields (address/companyVatNumber/companyRegistryCode)
+// and operator-only data (email/phone/host/userId/type/location/createTime) are
+// excluded. Authenticated merchant settings use MerchantProfile.
 type Merchant struct {
+	Id          uint64 `json:"id"          description:"merchant_id"`                // merchant_id
+	Name        string `json:"name"        description:"name"`                       // name
+	CompanyLogo string `json:"companyLogo" description:"company_logo"`               // company_logo
+	HomeUrl     string `json:"homeUrl"     description:""`                           //
+	TimeZone    string `json:"timeZone"    description:"merchant default time zone"` // merchant default time zone
+	CompanyName string `json:"companyName" description:"company_name"`               // company_name
+	CountryCode string `json:"countryCode" dc:"Country Code"`
+	CountryName string `json:"countryName" dc:"Country Name"`
+}
+
+// MerchantProfile is the operator-only full merchant DTO. It is exclusively used
+// by the merchant's own settings endpoints (/merchant/profile/*) where the
+// authenticated operator views and edits their own organization data. It still
+// goes through an explicit mapping so sensitive entity columns such as ApiKey /
+// WebhookSecret are never serialized to clients.
+type MerchantProfile struct {
 	Id                  uint64 `json:"id"          description:"merchant_id"`                // merchant_id
 	UserId              int64  `json:"userId"      description:"create_user_id"`             // create_user_id
 	Type                int    `json:"type"        description:"type"`                       // type
@@ -29,7 +47,34 @@ type Merchant struct {
 	CompanyRegistryCode string `json:"companyRegistryCode" dc:"Country Registry Code"`
 }
 
+type PublicMerchant struct {
+	Id          uint64 `json:"id"          description:"merchant_id"`
+	Name        string `json:"name"        description:"name"`
+	CompanyLogo string `json:"companyLogo" description:"company_logo"`
+	HomeUrl     string `json:"homeUrl"     description:""`
+	TimeZone    string `json:"timeZone"    description:"merchant default time zone"`
+	CompanyName string `json:"companyName" description:"company_name"`
+	CountryCode string `json:"countryCode" dc:"Country Code"`
+	CountryName string `json:"countryName" dc:"Country Name"`
+}
+
 func SimplifyMerchant(one *entity.Merchant) *Merchant {
+	if one == nil {
+		return nil
+	}
+	return &Merchant{
+		Id:          one.Id,
+		Name:        one.Name,
+		CompanyLogo: one.CompanyLogo,
+		HomeUrl:     one.HomeUrl,
+		TimeZone:    one.TimeZone,
+		CompanyName: one.CompanyName,
+		CountryCode: one.CountryCode,
+		CountryName: one.CountryName,
+	}
+}
+
+func SimplifyMerchantProfile(one *entity.Merchant) *MerchantProfile {
 	if one == nil {
 		return nil
 	}
@@ -37,7 +82,7 @@ func SimplifyMerchant(one *entity.Merchant) *Merchant {
 	if createTime == 0 && one.GmtCreate != nil {
 		createTime = one.GmtCreate.Timestamp()
 	}
-	return &Merchant{
+	return &MerchantProfile{
 		Id:                  one.Id,
 		UserId:              one.UserId,
 		Type:                one.Type,
@@ -59,19 +104,36 @@ func SimplifyMerchant(one *entity.Merchant) *Merchant {
 	}
 }
 
+func SimplifyPublicMerchant(one *entity.Merchant) *PublicMerchant {
+	if one == nil {
+		return nil
+	}
+	return &PublicMerchant{
+		Id:          one.Id,
+		Name:        one.Name,
+		CompanyLogo: one.CompanyLogo,
+		HomeUrl:     one.HomeUrl,
+		TimeZone:    one.TimeZone,
+		CompanyName: one.CompanyName,
+		CountryCode: one.CountryCode,
+		CountryName: one.CountryName,
+	}
+}
+
+// MerchantMember is the attribution-scope operator DTO ("who performed this
+// action"). It is embedded in operation logs, admin notes, pending updates and
+// credit transactions, all of which only need to identify the staff member. It
+// MUST NOT carry security-sensitive operator data (mobile, blank-password flag,
+// 2FA type, connected OAuth accounts, free-form metadata); the merchant's own
+// settings / team-management views use the full MerchantMemberDetail instead.
 type MerchantMember struct {
-	Id            uint64                 `json:"id"         description:"userId"`          // userId
-	MerchantId    uint64                 `json:"merchantId" description:"merchant id"`     // merchant id
-	Email         string                 `json:"email"      description:"email"`           // email
-	FirstName     string                 `json:"firstName"  description:"first name"`      // first name
-	LastName      string                 `json:"lastName"   description:"last name"`       // last name
-	CreateTime    int64                  `json:"createTime" description:"create utc time"` // create utc time
-	Mobile        string                 `json:"mobile"     description:"mobile"`          // mobile
-	IsOwner       bool                   `json:"isOwner" description:"Check Member is Owner" `
-	IsBlankPasswd bool                   `json:"isBlankPasswd" description:"is blank password"`
-	TotpType      int                    `json:"totpType"   description:"0-Inactive, 1-General, Google Authenticator | 2-Microsoft Authenticator | 3-Authy | 4-1Password | 5-LastPass | 6-FreeOTP | 7-Other TOTP"`
-	OAuthAccounts []*Oauth               `json:"oauthAccounts" description:"List of connected OAuth accounts"`
-	Metadata      map[string]interface{} `json:"metadata"                  description:""`
+	Id         uint64 `json:"id"         description:"userId"`          // userId
+	MerchantId uint64 `json:"merchantId" description:"merchant id"`     // merchant id
+	Email      string `json:"email"      description:"email"`           // email
+	FirstName  string `json:"firstName"  description:"first name"`      // first name
+	LastName   string `json:"lastName"   description:"last name"`       // last name
+	CreateTime int64  `json:"createTime" description:"create utc time"` // create utc time
+	IsOwner    bool   `json:"isOwner" description:"Check Member is Owner" `
 }
 
 func SimplifyMerchantMember(one *entity.MerchantMember) *MerchantMember {
@@ -82,32 +144,14 @@ func SimplifyMerchantMember(one *entity.MerchantMember) *MerchantMember {
 	if strings.Contains(one.Role, "Owner") {
 		isOwner = true
 	}
-	var identityData = &OauthIdentity{}
-	_ = utility.UnmarshalFromJsonString(one.AuthJs, &identityData)
-	oauthAccounts := make([]*Oauth, 0)
-	for _, account := range identityData.OAuthAccountMap {
-		oauthAccounts = append(oauthAccounts, account)
-	}
-	var metadata = make(map[string]interface{})
-	if len(one.MetaData) > 0 {
-		err := gjson.Unmarshal([]byte(one.MetaData), &metadata)
-		if err != nil {
-			fmt.Printf("SimplifyUserAccount Unmarshal Metadata error:%s", err.Error())
-		}
-	}
 	return &MerchantMember{
-		Id:            one.Id,
-		MerchantId:    one.MerchantId,
-		Email:         one.Email,
-		FirstName:     one.FirstName,
-		LastName:      one.LastName,
-		CreateTime:    one.CreateTime,
-		Mobile:        one.Mobile,
-		IsBlankPasswd: len(one.Password) == 0,
-		IsOwner:       isOwner,
-		TotpType:      one.TotpValidatorType,
-		OAuthAccounts: oauthAccounts,
-		Metadata:      metadata,
+		Id:         one.Id,
+		MerchantId: one.MerchantId,
+		Email:      one.Email,
+		FirstName:  one.FirstName,
+		LastName:   one.LastName,
+		CreateTime: one.CreateTime,
+		IsOwner:    isOwner,
 	}
 }
 

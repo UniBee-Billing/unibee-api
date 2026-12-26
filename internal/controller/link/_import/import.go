@@ -5,10 +5,9 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/xuri/excelize/v2"
-	"io"
 	"net/http"
-	"os"
 	"reflect"
+	"strings"
 	"unibee/internal/logic/batch"
 	"unibee/utility"
 )
@@ -76,14 +75,14 @@ func LinkImportTemplateEntry(r *ghttp.Request) {
 		r.Response.Writeln("Bad request")
 		return
 	}
-	fileName := fmt.Sprintf("ImportTemplate_%v.xlsx", task)
+	fileName := importTemplateFileName(task)
 
 	// addComments
 	for _, comment := range refactorHeaderComments(taskImpl.TemplateHeader(), nil) {
 		err = file.AddComment(batch.GeneralExportImportSheetName, comment)
 	}
 
-	err = file.SaveAs(fileName)
+	buffer, err := file.WriteToBuffer()
 	if err != nil {
 		g.Log().Errorf(r.Context(), err.Error())
 		r.Response.WriteHeader(http.StatusBadRequest)
@@ -100,26 +99,29 @@ func LinkImportTemplateEntry(r *ghttp.Request) {
 
 	r.Response.Header().Add("Content-type", "application/octet-stream")
 	r.Response.Header().Add("content-disposition", "attachment; filename=\""+fileName+"\"")
-	downloadFile, err := os.Open(fileName)
-	if err != nil {
+	if _, err = r.Response.ResponseWriter.Write(buffer.Bytes()); err != nil {
 		g.Log().Errorf(r.Context(), "LinkEntry error:%s", err.Error())
 		r.Response.WriteHeader(http.StatusBadRequest)
 		r.Response.Writeln("Bad request")
-		return
 	}
-	defer func(file *os.File) {
-		err = file.Close()
-		if err != nil {
-			g.Log().Errorf(r.Context(), "LinkEntry error:%s", err.Error())
-		}
-	}(downloadFile)
+}
 
-	_, err = io.Copy(r.Response.ResponseWriter, downloadFile)
-	if err != nil {
-		g.Log().Errorf(r.Context(), "LinkEntry error:%s", err.Error())
-		r.Response.WriteHeader(http.StatusBadRequest)
-		r.Response.Writeln("Bad request")
+func importTemplateFileName(task string) string {
+	var builder strings.Builder
+	for _, r := range task {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			builder.WriteRune(r)
+			continue
+		}
+		if builder.Len() > 0 && builder.String()[builder.Len()-1] != '_' {
+			builder.WriteByte('_')
+		}
 	}
+	name := strings.Trim(builder.String(), "_-")
+	if len(name) == 0 {
+		name = "template"
+	}
+	return fmt.Sprintf("ImportTemplate_%s.xlsx", name)
 }
 
 func refactorHeaderComments(obj interface{}, skipColumnIndexes []int) []excelize.Comment {

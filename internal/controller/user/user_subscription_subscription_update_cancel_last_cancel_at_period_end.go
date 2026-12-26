@@ -13,8 +13,8 @@ import (
 func (c *ControllerSubscription) CancelLastCancelAtPeriodEnd(ctx context.Context, req *subscription.CancelLastCancelAtPeriodEndReq) (res *subscription.CancelLastCancelAtPeriodEndRes, err error) {
 	if !config.GetConfigInstance().IsLocal() {
 		utility.Assert(_interface.Context().Get(ctx).User != nil, "auth failure,not login")
-		//utility.Assert(int64(_interface.Context().Get(ctx).User.Id) == sub.UserId, "userId not match") // todo mark
 	}
+	assertCurrentUserSubscription(ctx, req.SubscriptionId)
 	err = service.SubscriptionCancelLastCancelAtPeriodEnd(ctx, req.SubscriptionId, false)
 	if err != nil {
 		return nil, err

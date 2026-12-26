@@ -236,6 +236,9 @@ func (c Payssion) GatewayPaymentDetail(ctx context.Context, gateway *entity.Merc
 	}
 	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
 
+	if err := payssionDetailOrderIDMatches(payment, responseJson.Get("transaction.order_id").String()); err != nil {
+		return nil, err
+	}
 	return parsePayssionPayment(responseJson), nil
 }
 
@@ -404,4 +407,14 @@ func SendPayssionPaymentRequest(ctx context.Context, publicKey string, privateKe
 		return nil, err
 	}
 	return responseJson, nil
+}
+
+func payssionDetailOrderIDMatches(payment *entity.Payment, orderID string) error {
+	if payment == nil || payment.PaymentId == "" {
+		return gerror.New("local payment is required")
+	}
+	if orderID != payment.PaymentId {
+		return gerror.New("provider payment order does not match")
+	}
+	return nil
 }

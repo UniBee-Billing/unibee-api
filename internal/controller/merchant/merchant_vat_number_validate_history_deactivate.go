@@ -17,7 +17,7 @@ import (
 func (c *ControllerVat) NumberValidateHistoryDeactivate(ctx context.Context, req *vat.NumberValidateHistoryDeactivateReq) (res *vat.NumberValidateHistoryDeactivateRes, err error) {
 	utility.Assert(req.HistoryId > 0, "Invalid History Id")
 	one := query.GetVatNumberValidateHistoryById(ctx, req.HistoryId)
-	utility.Assert(one != nil, "Invalid History Id")
+	requireMerchantVatHistory(ctx, one)
 	validateMessage := one.ValidateMessage
 	if !strings.HasPrefix(validateMessage, "[Manual]") {
 		validateMessage = fmt.Sprintf("[Manual]%s", validateMessage)

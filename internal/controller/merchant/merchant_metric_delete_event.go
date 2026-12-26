@@ -22,6 +22,9 @@ func (c *ControllerMetric) DeleteEvent(ctx context.Context, req *metric.DeleteEv
 	if one == nil {
 		return nil, gerror.New("user not found, should provides one of three options, UserId, ExternalUserId, or Email")
 	}
+	if one.MerchantId != _interface.GetMerchantId(ctx) {
+		return nil, gerror.New("user not found, should provides one of three options, UserId, ExternalUserId, or Email")
+	}
 	err = metric_event.DelMerchantMetricEvent(ctx, &metric_event.MerchantMetricEventInternalReq{
 		MerchantId:      _interface.GetMerchantId(ctx),
 		MetricCode:      req.MetricCode,

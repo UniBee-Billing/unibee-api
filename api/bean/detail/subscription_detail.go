@@ -50,7 +50,7 @@ type SubscriptionPendingUpdateEvent struct {
 	GmtModify       *gtime.Time             `json:"gmtModify"            description:"GmtModify"`
 	Paid            int                     `json:"paid"                 description:"Paid"`
 	Link            string                  `json:"link"                 description:"Link"`
-	MerchantMember  *MerchantMemberDetail   `json:"merchantMember"       description:"Merchant Member"`
+	MerchantMember  *bean.MerchantMember    `json:"merchantMember"       description:"Merchant Member"`
 	EffectImmediate int                     `json:"effectImmediate"      description:"EffectImmediate"`
 	EffectTime      int64                   `json:"effectTime"           description:"effect_immediate=0, EffectTime unit_time"`
 	Note            string                  `json:"note"                 description:"Update Note"`
@@ -105,7 +105,7 @@ type SubscriptionPendingUpdateDetail struct {
 	GmtModify       *gtime.Time             `json:"gmtModify"            description:"GmtModify"`
 	Paid            int                     `json:"paid"                 description:"Paid"`
 	Link            string                  `json:"link"                 description:"Link"`
-	MerchantMember  *MerchantMemberDetail   `json:"merchantMember"       description:"Merchant Member"`
+	MerchantMember  *bean.MerchantMember    `json:"merchantMember"       description:"Merchant Member"`
 	EffectImmediate int                     `json:"effectImmediate"      description:"EffectImmediate"`
 	EffectTime      int64                   `json:"effectTime"           description:"effect_immediate=0, EffectTime unit_time"`
 	Note            string                  `json:"note"                 description:"Update Note"`

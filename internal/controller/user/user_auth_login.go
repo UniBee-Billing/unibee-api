@@ -16,5 +16,5 @@ func (c *ControllerAuth) Login(ctx context.Context, req *auth.LoginReq) (res *au
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	//g.RequestFromCtx(ctx).Cookie.Set(jwt.USER_TYPE_TOKEN_COOKIE_KEY, token)
 	//jwt.AppendRequestCookieWithToken(ctx, token)
-	return &auth.LoginRes{User: bean.SimplifyUserAccount(one), Token: token}, nil
+	return &auth.LoginRes{User: bean.SimplifyUserAccountWithMetadataMask(one), Token: token}, nil
 }

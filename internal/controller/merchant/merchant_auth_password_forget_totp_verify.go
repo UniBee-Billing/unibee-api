@@ -26,7 +26,7 @@ func (c *ControllerAuth) PasswordForgetTotpVerify(ctx context.Context, req *auth
 
 	if one.TotpValidatorType > 0 && len(one.TotpValidatorSecret) > 0 {
 		utility.Assert(len(req.TotpCode) > 0, "2FA Code Needed")
-		utility.Assert(totp.ValidateMerchantMemberTotp(ctx, one.TotpValidatorType, one.Email, one.TotpValidatorSecret, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
+		utility.Assert(totp.ValidateMerchantMemberTotp(ctx, one, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
 	} else {
 		utility.Assert(false, "2FA need setup first")
 	}

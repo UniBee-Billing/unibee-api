@@ -21,5 +21,5 @@ func (c *ControllerAuth) SessionLogin(ctx context.Context, req *auth.SessionLogi
 	utility.Assert(jwt.PutAuthTokenToCache(ctx, token, fmt.Sprintf("User#%d", one.Id)), "Cache Error")
 	//g.RequestFromCtx(ctx).Cookie.Set(jwt.USER_TYPE_TOKEN_COOKIE_KEY, token)
 	//jwt.AppendRequestCookieWithToken(ctx, token)
-	return &auth.SessionLoginRes{User: bean.SimplifyUserAccount(one), Token: token, ReturnUrl: returnUrl, CancelUrl: cancelUrl}, nil
+	return &auth.SessionLoginRes{User: bean.SimplifyUserAccountWithMetadataMask(one), Token: token, ReturnUrl: returnUrl, CancelUrl: cancelUrl}, nil
 }

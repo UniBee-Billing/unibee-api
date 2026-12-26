@@ -9,6 +9,7 @@ import (
 	"unibee/internal/cmd/i18n"
 	_interface "unibee/internal/interface/context"
 	"unibee/internal/logic/email"
+	"unibee/internal/logic/otp"
 	"unibee/internal/logic/user"
 	"unibee/internal/logic/vat_gateway"
 	"unibee/utility"
@@ -65,15 +66,12 @@ func (c *ControllerAuth) Register(ctx context.Context, req *auth.RegisterReq) (r
 		},
 	)
 	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Set(ctx, CacheKeyUserRegisterPrefix+req.Email, userStr)
+	_, err = g.Redis().Set(ctx, otp.RegistrationKey(_interface.GetMerchantId(ctx), req.Email), userStr)
 	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Expire(ctx, CacheKeyUserRegisterPrefix+req.Email, 3*60)
+	_, err = g.Redis().Expire(ctx, otp.RegistrationKey(_interface.GetMerchantId(ctx), req.Email), 3*60)
 	utility.AssertError(err, "Server Error")
 	verificationCode := utility.GenerateRandomCode(6)
-	fmt.Printf("verification %s", verificationCode)
-	_, err = g.Redis().Set(ctx, CacheKeyUserRegisterPrefix+req.Email+"-verify", verificationCode)
-	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Expire(ctx, CacheKeyUserRegisterPrefix+req.Email+"-verify", 3*60)
+	err = otp.Store(ctx, otp.Key(otp.FlowUserRegister, _interface.GetMerchantId(ctx), req.Email), verificationCode)
 	utility.AssertError(err, "Server Error")
 
 	err = email.SendTemplateEmail(ctx, _interface.GetMerchantId(ctx), req.Email, "", "", email.TemplateUserRegistrationCodeVerify, "", &bean.EmailTemplateVariable{

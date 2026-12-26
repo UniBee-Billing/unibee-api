@@ -43,6 +43,7 @@ func (c *ControllerSubscription) NewPayment(ctx context.Context, req *subscripti
 			user = query.GetUserAccountById(ctx, req.UserId)
 		}
 		utility.Assert(user != nil, "User Not Found")
+		utility.Assert(user.MerchantId == merchantInfo.Id, "User Not Found")
 		if len(req.ExternalPaymentId) == 0 {
 			req.ExternalPaymentId = uuid.New().String()
 		}

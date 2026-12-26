@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
 	"strconv"
+	"strings"
 	"unibee/api/bean"
 	"unibee/internal/consts"
 	dao "unibee/internal/dao/default"
@@ -79,7 +80,7 @@ func CreateSubOneTimeAddonPreview(ctx context.Context, req *SubscriptionCreateOn
 	utility.Assert(req.AddonId > 0, "AddonId invalid")
 	req.Quantity = utility.MaxInt64(req.Quantity, 1)
 	addon := query.GetPlanById(ctx, req.AddonId)
-	utility.Assert(addon != nil, "Addon not found")
+	utility.Assert(addon != nil && addon.MerchantId == req.MerchantId, "Addon not found")
 	utility.Assert(addon.Status == consts.PlanStatusActive, "Addon not active")
 	utility.Assert(addon.Type != consts.PlanTypeMain, "Addon not onetime type")
 	currency := addon.Currency
@@ -87,17 +88,17 @@ func CreateSubOneTimeAddonPreview(ctx context.Context, req *SubscriptionCreateOn
 		currency = req.Currency
 	}
 	sub := query.GetSubscriptionBySubscriptionId(ctx, req.SubscriptionId)
-	utility.Assert(sub != nil, "Sub not found")
+	utility.Assert(sub != nil && sub.MerchantId == req.MerchantId, "Sub not found")
 	//utility.Assert(sub.Currency == addon.Currency, "Server error: currency not match")
 	user := query.GetUserAccountById(ctx, sub.UserId)
-	utility.Assert(user != nil, "User not found")
+	utility.Assert(user != nil && user.MerchantId == req.MerchantId, "User not found")
 	gatewayId, paymentType, paymentMethodId := sub_update.VerifyPaymentGatewayMethod(ctx, sub.UserId, req.GatewayId, req.GatewayPaymentType, req.PaymentMethodId, sub.SubscriptionId)
 	utility.Assert(gatewayId > 0, "Gateway need specified")
 	if req.GatewayId != nil {
 		gatewayId = *req.GatewayId
 	}
 	gateway := query.GetGatewayById(ctx, gatewayId)
-	utility.Assert(gateway != nil, "Gateway not found")
+	utility.Assert(gateway != nil && gateway.MerchantId == req.MerchantId, "Gateway not found")
 	var taxPercentage = sub.TaxPercentage
 	percentage, countryCode, vatNumber, err := vat.GetUserTaxPercentage(ctx, sub.UserId)
 	if err == nil {
@@ -258,6 +259,7 @@ func CreateSubOneTimeAddon(ctx context.Context, req *SubscriptionCreateOnetimeAd
 	if err != nil {
 		return nil, err
 	}
+	assertWireTransferCurrency(preview)
 	one := &entity.SubscriptionOnetimeAddon{
 		UserId:         preview.Subscription.UserId,
 		SubscriptionId: req.SubscriptionId,
@@ -366,4 +368,10 @@ func CreateSubOneTimeAddon(ctx context.Context, req *SubscriptionCreateOnetimeAd
 		Paid:                     createRes.Status == consts.PaymentSuccess,
 		Invoice:                  bean.SimplifyInvoice(createRes.Invoice),
 	}, nil
+}
+
+func assertWireTransferCurrency(preview *SubscriptionCreateOnetimeAddonPreviewInternalRes) {
+	if preview.Invoice != nil && preview.Invoice.TotalAmount != 0 && preview.Gateway != nil && preview.Gateway.GatewayType == consts.GatewayTypeWireTransfer {
+		utility.Assert(strings.EqualFold(preview.Invoice.Currency, preview.Gateway.Currency), "Invoice currency not match the gateway's currency")
+	}
 }

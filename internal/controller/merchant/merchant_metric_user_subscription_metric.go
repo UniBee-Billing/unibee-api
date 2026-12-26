@@ -14,6 +14,7 @@ func (c *ControllerMetric) UserSubscriptionMetric(ctx context.Context, req *metr
 	utility.Assert(len(req.SubscriptionId) > 0, "subscription id should not be empty")
 	sub := query.GetSubscriptionBySubscriptionId(ctx, req.SubscriptionId)
 	utility.Assert(sub != nil, "subscription not found")
+	utility.Assert(sub.MerchantId == _interface.GetMerchantId(ctx), "subscription not found")
 	user := query.GetUserAccountById(ctx, sub.UserId)
 	utility.Assert(user != nil, "user not found")
 	if _interface.Context().Get(ctx).IsAdminPortalCall {

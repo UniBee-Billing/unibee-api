@@ -10,5 +10,5 @@ type ListReq struct {
 	MerchantId uint64 `json:"merchantId" description:"" v:"required"`
 }
 type ListRes struct {
-	Gateways []*detail.Gateway `json:"gateways"`
+	Gateways []*detail.PublicGateway `json:"gateways"`
 }

@@ -3,15 +3,14 @@ package merchant
 import (
 	"context"
 	"fmt"
-	"github.com/gogf/gf/v2/frame/g"
 	"unibee/api/bean"
+	"unibee/api/merchant/auth"
 	"unibee/internal/cmd/i18n"
 	"unibee/internal/logic/email"
+	"unibee/internal/logic/otp"
 	"unibee/internal/logic/platform"
 	"unibee/internal/query"
 	"unibee/utility"
-
-	"unibee/api/merchant/auth"
 )
 
 func (c *ControllerAuth) LoginOtp(ctx context.Context, req *auth.LoginOtpReq) (res *auth.LoginOtpRes, err error) {
@@ -27,10 +26,7 @@ func (c *ControllerAuth) LoginOtp(ctx context.Context, req *auth.LoginOtpReq) (r
 	utility.Assert(merchantMember.TotpValidatorType == 0, "Please login via 2FA")
 
 	verificationCode := utility.GenerateRandomCode(6)
-	fmt.Printf("verification :%s\n", verificationCode)
-	_, err = g.Redis().Set(ctx, req.Email+"-MerchantAuth-Verify", verificationCode)
-	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Expire(ctx, req.Email+"-MerchantAuth-Verify", 3*60)
+	err = otp.Store(ctx, otp.Key(otp.FlowMerchantLogin, merchantMember.MerchantId, req.Email), verificationCode)
 	utility.AssertError(err, "Server Error")
 
 	_, emailGatewayKey := email.GetDefaultMerchantEmailConfig(ctx, merchantMember.MerchantId)

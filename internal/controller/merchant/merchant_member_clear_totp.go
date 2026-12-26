@@ -18,9 +18,10 @@ func (c *ControllerMember) ClearTotp(ctx context.Context, req *member.ClearTotpR
 	utility.Assert(admin != nil, "Merchant Admin Not Found")
 	utility.Assert(admin.Role == "Owner", "Only Owner can clear member 2FA")
 	one := query.GetMerchantMemberById(ctx, req.MemberId)
+	utility.Assert(one != nil, "Member not found")
 	utility.Assert(one.MerchantId == admin.MerchantId, "no permission")
 	utility.Assert(len(req.TotpCode) > 0, "Invalid 2FA Code")
-	utility.Assert(totp.ValidateMerchantMemberTotp(ctx, admin.TotpValidatorType, admin.Email, admin.TotpValidatorSecret, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
+	utility.Assert(totp.ValidateMerchantMemberTotp(ctx, admin, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
 	_, err = dao.MerchantMember.Ctx(ctx).Data(g.Map{
 		dao.MerchantMember.Columns().TotpValidatorSecret: "",
 		dao.MerchantMember.Columns().TotpValidatorType:   0,

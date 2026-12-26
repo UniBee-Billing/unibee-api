@@ -8,6 +8,9 @@ import (
 )
 
 func (c *ControllerPlan) AddonsBinding(ctx context.Context, req *plan.AddonsBindingReq) (res *plan.AddonsBindingRes, err error) {
+	if req != nil && req.PlanId > 0 {
+		requireMerchantPlan(ctx, req.PlanId)
+	}
 	one, err := plan2.PlanAddonsBinding(ctx, req)
 	if err != nil {
 		return nil, err

@@ -17,6 +17,7 @@ func (c *ControllerPayment) NewPaymentRefund(ctx context.Context, req *payment.N
 	req.Currency = strings.ToUpper(req.Currency)
 	utility.Assert(len(req.Currency) > 0, "refund currency should not be nil")
 	currencyNumberCheck(req.RefundAmount, req.Currency)
+	requireMerchantPayment(ctx, req.PaymentId)
 
 	resp, err := service.GatewayPaymentRefundCreate(ctx, &service.NewPaymentRefundInternalReq{
 		PaymentId:        req.PaymentId,

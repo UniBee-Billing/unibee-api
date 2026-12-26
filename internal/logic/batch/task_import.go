@@ -1,6 +1,7 @@
 package batch
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"github.com/gogf/gf/v2/errors/gcode"
@@ -146,15 +147,14 @@ func startRunImportTaskBackground(task *entity.MerchantBatchTask, taskImpl _inte
 			failureTask(ctx, task.Id, err)
 			return
 		}
-		// Start Read Import File
-		importFile := utility.DownloadFile(task.UploadFileUrl)
-		if len(importFile) == 0 {
-			err = gerror.Newf("download url failed:%s", task.UploadFileUrl)
-			g.Log().Errorf(ctx, err.Error())
+		// Import data must come from the stored upload, not an arbitrary URL.
+		importData, storedFile, readErr := oss.GetFileDataByName(ctx, oss.FileNameFromUrl(task.UploadFileUrl))
+		if readErr != nil || storedFile == nil || len(importData) == 0 {
+			err = gerror.New("invalid import upload")
 			failureTask(ctx, task.Id, err)
 			return
 		}
-		reader, err := excelize.OpenFile(importFile)
+		reader, err := excelize.OpenReader(bytes.NewReader(importData))
 		if err != nil {
 			g.Log().Errorf(ctx, err.Error())
 			failureTask(ctx, task.Id, err)

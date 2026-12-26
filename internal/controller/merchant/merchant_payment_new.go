@@ -63,13 +63,14 @@ func (c *ControllerPayment) New(ctx context.Context, req *payment.NewReq) (res *
 			req.ExternalPaymentId = uuid.New().String()
 		}
 	}
+	utility.Assert(user != nil && user.MerchantId == merchantInfo.Id, "User Not Found")
 	var plan *entity.Plan
 	if req.PlanId == 0 {
 		utility.Assert(req.TotalAmount > 0, "amount value is nil")
 		utility.Assert(len(req.Currency) > 0, "amount currency is nil")
 	} else {
 		plan = query.GetPlanById(ctx, req.PlanId)
-		utility.Assert(plan != nil, "plan not found")
+		utility.Assert(plan != nil && plan.MerchantId == merchantInfo.Id, "plan not found")
 		if len(req.Currency) == 0 {
 			req.Currency = plan.Currency
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 	"unibee/internal/consts"
+	_interface "unibee/internal/interface/context"
 	"unibee/internal/logic/gateway/api"
 	"unibee/internal/logic/gateway/util"
 	user2 "unibee/internal/logic/user/sub_update"
@@ -17,8 +18,9 @@ func (c *ControllerUser) ChangeGateway(ctx context.Context, req *user.ChangeGate
 	if len(req.GatewayUserId) > 0 {
 		targetUser := query.GetUserAccountById(ctx, req.UserId)
 		utility.Assert(targetUser != nil, "user not found")
+		utility.Assert(targetUser.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 		gateway := query.GetGatewayById(ctx, req.GatewayId)
-		utility.Assert(targetUser != nil, "gateway not found")
+		utility.Assert(gateway != nil, "gateway not found")
 		utility.Assert(gateway.MerchantId == targetUser.MerchantId, "merchant not match:"+strconv.FormatUint(req.GatewayId, 10))
 		gatewayUser := util.GetGatewayUser(ctx, req.UserId, req.GatewayId)
 		if gatewayUser != nil {

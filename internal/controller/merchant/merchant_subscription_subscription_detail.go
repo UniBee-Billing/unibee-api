@@ -14,6 +14,7 @@ func (c *ControllerSubscription) Detail(ctx context.Context, req *subscription.D
 	if err != nil {
 		return nil, err
 	}
+	utility.Assert(detail != nil && detail.Subscription != nil, "subscription not found")
 	utility.Assert(detail.Subscription.MerchantId == _interface.GetMerchantId(ctx), "wrong merchant account")
 	return &subscription.DetailRes{
 		User:                                detail.User,

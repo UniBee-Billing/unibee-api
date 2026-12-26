@@ -145,7 +145,7 @@ func ConvertMerchantUserDiscountCodeDetail(ctx context.Context, one *entity.Merc
 	return &MerchantUserDiscountCodeDetail{
 		Id:             one.Id,
 		MerchantId:     one.MerchantId,
-		User:           bean.SimplifyUserAccount(query.GetUserAccountById(ctx, one.UserId)),
+		User:           bean.SimplifyUserAccountWithContext(ctx, query.GetUserAccountById(ctx, one.UserId)),
 		Code:           one.Code,
 		Plan:           plan,
 		Status:         one.Status,
