@@ -14,6 +14,7 @@ import (
 )
 
 func (c *ControllerInvoice) ReconvertCryptoAndSend(ctx context.Context, req *invoice.ReconvertCryptoAndSendReq) (res *invoice.ReconvertCryptoAndSendRes, err error) {
+	requireMerchantInvoice(ctx, req.InvoiceId)
 	redisKey := fmt.Sprintf("Merchant-Invoice-ReconvertCryptoAndSend:%s", req.InvoiceId)
 	if !utility.TryLock(ctx, redisKey, 10) {
 		utility.Assert(false, i18n.LocalizationFormat(ctx, "{#ClickTooFast}"))

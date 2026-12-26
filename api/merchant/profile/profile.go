@@ -35,7 +35,7 @@ type GetReq struct {
 }
 
 type GetRes struct {
-	Merchant                     *bean.Merchant                      `json:"merchant" dc:"Merchant"`
+	Merchant                     *bean.MerchantProfile               `json:"merchant" dc:"Merchant"`
 	MerchantMember               *detail.MerchantMemberDetail        `json:"merchantMember" dc:"MerchantMember"`
 	Env                          string                              `json:"env" description:"System Env, em: daily|stage|local|prod" `
 	IsProd                       bool                                `json:"isProd" description:"Check System Env Is Prod, true|false" `
@@ -78,7 +78,7 @@ type UpdateReq struct {
 }
 
 type UpdateRes struct {
-	Merchant *bean.Merchant `json:"merchant" dc:"Merchant"`
+	Merchant *bean.MerchantProfile `json:"merchant" dc:"Merchant"`
 }
 
 type CountryConfigListReq struct {

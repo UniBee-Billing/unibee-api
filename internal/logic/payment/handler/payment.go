@@ -376,6 +376,10 @@ func HandlePaySuccess(ctx context.Context, req *HandlePayReq) (err error) {
 		return errors.New("payment not found")
 	}
 
+	if err = handler2.EnsurePaymentGatewayMerchant(ctx, payment); err != nil {
+		return err
+	}
+
 	if payment.Status == consts.PaymentSuccess {
 		g.Log().Infof(ctx, "payment already success, paymentId=%s", req.PaymentId)
 		if len(req.PaymentCode) == 0 {

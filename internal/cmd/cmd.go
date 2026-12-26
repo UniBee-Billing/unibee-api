@@ -89,7 +89,11 @@ var (
 				s.SetServerRoot(staticResourceFilePath)
 				// SPA fallback for embedded payment pages - only for non-static resources
 				s.BindHandler("GET:/embedded/*", func(r *ghttp.Request) {
-					filePath := staticResourceFilePath + r.URL.Path //
+					filePath, valid := safeEmbeddedResourcePath(staticResourceFilePath, r.URL.Path)
+					if !valid {
+						r.Response.WriteStatus(403, "Forbidden")
+						return
+					}
 					if gfile.Exists(filePath) {
 						r.Response.ServeFile(filePath)
 						return
@@ -99,19 +103,22 @@ var (
 			}
 
 			s.Group("/", func(group *ghttp.RouterGroup) {
-				group.GET("/swagger-ui.html", func(r *ghttp.Request) {
-					r.Response.Write(swagger.LatestSwaggerUIPageContent)
-				})
-				group.GET("/swaggerv3-ui.html", func(r *ghttp.Request) {
-					r.Response.Write(swagger.LatestSwaggerUIPageContent)
-				})
-				group.GET("/swagger", func(r *ghttp.Request) {
-					r.Response.Write(swagger.RedoclyContent)
-				})
-				group.GET("/api.sdk.generator.json", swagger.MerchantPortalAndSDKGeneratorSpecJson)
-				group.GET("/api.sdk.generator.yaml", swagger.MerchantPortalAndSDKGeneratorSpecYaml)
-				group.GET("/api.user.portal.generator.json", swagger.UserPortalGeneratorSpecJson)
-				group.GET("/api.system.generator.json", swagger.SystemGeneratorSpecJson)
+				if config.GetConfigInstance().PublicDocsEnabled() {
+					group.GET("/swagger-ui.html", func(r *ghttp.Request) {
+						r.Response.Write(swagger.LatestSwaggerUIPageContent)
+					})
+					group.GET("/swaggerv3-ui.html", func(r *ghttp.Request) {
+						r.Response.Write(swagger.LatestSwaggerUIPageContent)
+					})
+					group.GET("/swagger", func(r *ghttp.Request) {
+						r.Response.Write(swagger.RedoclyContent)
+					})
+					group.GET("/api.sdk.generator.json", swagger.MerchantPortalAndSDKGeneratorSpecJson)
+					group.GET("/api.sdk.generator.yaml", swagger.MerchantPortalAndSDKGeneratorSpecYaml)
+					group.GET("/api.user.portal.generator.json", swagger.UserPortalGeneratorSpecJson)
+					group.GET("/api.system.generator.json", swagger.SystemGeneratorSpecJson)
+
+				}
 				group.Middleware(
 					_interface.Middleware().CORS,
 					_interface.Middleware().ResponseHandler,
@@ -122,6 +129,7 @@ var (
 				group.Middleware(
 					_interface.Middleware().CORS,
 					_interface.Middleware().ResponseHandler,
+					_interface.Middleware().PublicIPRateLimit,
 				)
 				group.Group("/", func(group *ghttp.RouterGroup) {
 					group.Bind(
@@ -324,6 +332,7 @@ var (
 				group.Middleware(
 					_interface.Middleware().CORS,
 					_interface.Middleware().ResponseHandler,
+					_interface.Middleware().PublicIPRateLimit,
 					_interface.Middleware().UserPortalMerchantRouterHandler,
 				)
 				group.Group("/", func(group *ghttp.RouterGroup) {

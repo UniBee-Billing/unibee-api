@@ -68,5 +68,5 @@ func (c *ControllerProfile) Update(ctx context.Context, req *profile.UpdateReq) 
 		CustomData: map[string]interface{}{"CreateFrom": utility.ReflectCurrentFunctionName()},
 	})
 
-	return &profile.UpdateRes{Merchant: bean.SimplifyMerchant(query.GetMerchantById(ctx, _interface.Context().Get(ctx).MerchantMember.MerchantId))}, nil
+	return &profile.UpdateRes{Merchant: bean.SimplifyMerchantProfile(query.GetMerchantById(ctx, _interface.Context().Get(ctx).MerchantMember.MerchantId))}, nil
 }

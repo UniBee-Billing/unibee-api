@@ -5,6 +5,7 @@ import (
 	"github.com/gogf/gf/v2/errors/gcode"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"time"
 	"unibee/internal/cmd/config"
 	"unibee/internal/consumer/webhook/log"
 	"unibee/internal/query"
@@ -32,7 +33,8 @@ func SetupForCloudMode(ctx context.Context, merchantId uint64) error {
 
 func ReloadAllMerchantsCacheForSDKAuthBackground() {
 	go func() {
-		ctx := context.Background()
+		ctx, cancel := context.WithTimeout(context.Background(), time.Duration(openApiKeyGraceCacheTTL)*time.Second)
+		defer cancel()
 		var err error
 		defer func() {
 			if exception := recover(); exception != nil {
@@ -49,6 +51,9 @@ func ReloadAllMerchantsCacheForSDKAuthBackground() {
 		if len(list) > 0 {
 			_, _ = g.Redis().Set(ctx, "UniBee#AllMerchants", utility.MarshalToJsonString(list))
 			for _, one := range list {
+				if ctx.Err() != nil {
+					return
+				}
 				PutOpenApiKeyToCache(ctx, one.ApiKey, one.Id)
 			}
 		}

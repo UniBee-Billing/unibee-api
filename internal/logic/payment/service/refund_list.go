@@ -58,7 +58,7 @@ func RefundList(ctx context.Context, req *RefundListInternalReq) (RefundDetails 
 	}
 	for _, one := range list {
 		mainList = append(mainList, &detail.RefundDetail{
-			User:    bean.SimplifyUserAccount(query2.GetUserAccountById(ctx, uint64(one.UserId))),
+			User:    bean.SimplifyUserAccountWithContext(ctx, query2.GetUserAccountById(ctx, uint64(one.UserId))),
 			Payment: bean.SimplifyPayment(query2.GetPaymentByPaymentId(ctx, one.PaymentId)),
 			Refund:  bean.SimplifyRefund(one),
 		})

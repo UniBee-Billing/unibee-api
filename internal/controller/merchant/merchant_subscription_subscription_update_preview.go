@@ -7,6 +7,7 @@ import (
 )
 
 func (c *ControllerSubscription) UpdatePreview(ctx context.Context, req *subscription.UpdatePreviewReq) (res *subscription.UpdatePreviewRes, err error) {
+	requireMerchantSubscription(ctx, req.SubscriptionId)
 	update, err := service.SubscriptionUpdatePreview(ctx, &service.UpdatePreviewInternalReq{
 		SubscriptionId:         req.SubscriptionId,
 		NewPlanId:              req.NewPlanId,

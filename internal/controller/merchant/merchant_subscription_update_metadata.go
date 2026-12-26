@@ -14,6 +14,7 @@ import (
 )
 
 func (c *ControllerSubscription) UpdateMetadata(ctx context.Context, req *subscription.UpdateMetadataReq) (res *subscription.UpdateMetadataRes, err error) {
+	requireMerchantSubscription(ctx, req.SubscriptionId)
 	utility.Assert(len(req.SubscriptionId) > 0, "subscription id should not be empty")
 	utility.Assert(len(req.Metadata) > 0, "metadata should not be empty")
 	sub := query.GetSubscriptionBySubscriptionId(ctx, req.SubscriptionId)

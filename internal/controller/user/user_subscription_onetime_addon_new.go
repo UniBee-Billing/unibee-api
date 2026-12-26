@@ -9,6 +9,7 @@ import (
 )
 
 func (c *ControllerSubscription) OnetimeAddonNew(ctx context.Context, req *subscription.OnetimeAddonNewReq) (res *subscription.OnetimeAddonNewRes, err error) {
+	assertCurrentUserSubscription(ctx, req.SubscriptionId)
 	result, err := onetime.CreateSubOneTimeAddon(ctx, &onetime.SubscriptionCreateOnetimeAddonInternalReq{
 		MerchantId:     _interface.GetMerchantId(ctx),
 		SubscriptionId: req.SubscriptionId,

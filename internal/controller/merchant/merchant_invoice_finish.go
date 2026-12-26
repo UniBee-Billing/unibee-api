@@ -10,6 +10,7 @@ import (
 )
 
 func (c *ControllerInvoice) Finish(ctx context.Context, req *invoice.FinishReq) (res *invoice.FinishRes, err error) {
+	requireMerchantInvoice(ctx, req.InvoiceId)
 	redisKey := fmt.Sprintf("Merchant-Invoice-Finish:%s", req.InvoiceId)
 	if !utility.TryLock(ctx, redisKey, 10) {
 		utility.Assert(false, i18n.LocalizationFormat(ctx, "{#ClickTooFast}"))

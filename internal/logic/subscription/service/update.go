@@ -184,6 +184,7 @@ func SubscriptionUpdatePreview(ctx context.Context, req *UpdatePreviewInternalRe
 
 	plan := query.GetPlanById(ctx, req.NewPlanId)
 	utility.Assert(plan != nil, "invalid planId")
+	utility.Assert(sub.MerchantId == plan.MerchantId, "new plan not found")
 	//utility.Assert(plan.Currency == sub.Currency, fmt.Sprintf(
 	//	"Currency mismatch: the subscription is billed in %s, but the selected plan uses %s.",
 	//	sub.Currency, plan.Currency,
@@ -990,7 +991,7 @@ func SubscriptionUpdate(ctx context.Context, req *UpdateInternalReq, merchantMem
 			GmtModify:       one.GmtModify,
 			Paid:            one.Paid,
 			Link:            one.Link,
-			MerchantMember:  detail.ConvertMemberToDetail(ctx, query.GetMerchantMemberById(ctx, uint64(one.MerchantMemberId))),
+			MerchantMember:  bean.SimplifyMerchantMember(query.GetMerchantMemberById(ctx, uint64(one.MerchantMemberId))),
 			EffectImmediate: effectImmediate,
 			EffectTime:      one.EffectTime,
 			Note:            one.Note,

@@ -12,6 +12,7 @@ import (
 )
 
 func (c *ControllerSubscription) BatchSendSubUpdateWebhookEvent(ctx context.Context, req *subscription.BatchSendSubUpdateWebhookEventReq) (res *subscription.BatchSendSubUpdateWebhookEventRes, err error) {
+	assertSystemAdmin(ctx)
 	utility.Assert(len(req.SubIds) > 0, "Empty SubIds")
 	for _, subId := range req.SubIds {
 		sub := query.GetSubscriptionBySubscriptionId(ctx, subId)

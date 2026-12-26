@@ -14,6 +14,11 @@ func (c *ControllerOss) FileUpload(ctx context.Context, req *oss.FileUploadReq) 
 	if req.File == nil {
 		return nil, gerror.NewCode(gcode.CodeMissingParameter, "Please Specify The File")
 	}
+	// Public upload endpoint only accepts image files; the resulting /oss/file url
+	// is served publicly, so non-image (e.g. document) uploads are rejected here.
+	if !ossService.IsPublicImageFileName(req.File.Filename) {
+		return nil, gerror.NewCode(gcode.CodeInvalidParameter, "Only image files are allowed (jpg/jpeg/png/svg/ico/gif/webp)")
+	}
 	result, err := ossService.Upload(ctx, ossService.FileUploadInput{
 		File:       req.File,
 		RandomName: true,

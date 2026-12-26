@@ -2,6 +2,7 @@ package invoice
 
 import (
 	"context"
+	"crypto/subtle"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gtime"
@@ -13,15 +14,19 @@ import (
 	"unibee/internal/query"
 )
 
+func isInvoiceLinkSecurityTokenMatch(token string, expected string) bool {
+	if len(token) == 0 || len(expected) == 0 {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(token), []byte(expected)) == 1
+}
+
 func VerifyInvoiceLinkSecurityToken(ctx context.Context, invoiceId string, token string) bool {
 	one := query.GetInvoiceByInvoiceId(ctx, invoiceId)
 	if one == nil {
 		return false
 	}
-	if token == one.SendTerms {
-		return true
-	}
-	return false
+	return isInvoiceLinkSecurityTokenMatch(token, one.SendTerms)
 }
 
 func LinkEntry(r *ghttp.Request) {

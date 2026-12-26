@@ -17,6 +17,9 @@ func (c *ControllerPlan) UnPublish(ctx context.Context, req *plan.UnPublishReq) 
 		utility.Assert(one != nil, fmt.Sprintf("Plan not found by externalPlanId:%s", req.ExternalPlanId))
 		req.PlanId = one.Id
 	}
+	if req.PlanId > 0 {
+		requireMerchantPlan(ctx, req.PlanId)
+	}
 	err = plan2.PlanUnPublish(ctx, req.PlanId)
 	if err != nil {
 		return nil, err

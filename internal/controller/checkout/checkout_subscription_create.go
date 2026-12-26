@@ -17,6 +17,7 @@ func (c *ControllerSubscription) Create(ctx context.Context, req *subscription.C
 	utility.Assert(plan != nil, "Plan not found")
 	_interface.Context().Get(ctx).MerchantId = plan.MerchantId
 	controllerSubscription := merchant.ControllerSubscription{}
+	merchant.MarkSkipUserPortalToken(ctx)
 	createRes, err := controllerSubscription.Create(ctx, &subscription2.CreateReq{
 		PlanId:                 req.PlanId,
 		Currency:               req.Currency,
@@ -32,13 +33,8 @@ func (c *ControllerSubscription) Create(ctx context.Context, req *subscription.C
 		CancelUrl:              req.CancelUrl,
 		VatCountryCode:         req.VatCountryCode,
 		VatNumber:              req.VatNumber,
-		PaymentMethodId:        req.PaymentMethodId,
-		TaxPercentage:          req.TaxPercentage,
 		Metadata:               req.Metadata,
 		DiscountCode:           req.DiscountCode,
-		Discount:               req.Discount,
-		TrialEnd:               req.TrialEnd,
-		StartIncomplete:        req.StartIncomplete,
 		PaymentUIMode:          req.PaymentUIMode,
 		ProductData:            req.ProductData,
 		ApplyPromoCredit:       req.ApplyPromoCredit,
@@ -50,14 +46,13 @@ func (c *ControllerSubscription) Create(ctx context.Context, req *subscription.C
 		return nil, err
 	}
 	return &subscription.CreateRes{
-		Subscription:                   createRes.Subscription,
-		User:                           createRes.User,
-		PaymentId:                      createRes.PaymentId,
-		InvoiceId:                      createRes.InvoiceId,
-		Paid:                           createRes.Paid,
-		Link:                           createRes.Link,
-		Action:                         createRes.Action,
-		Token:                          createRes.Token,
-		OtherPendingCryptoSubscription: createRes.OtherPendingCryptoSubscription,
+		Subscription:                      subscription.CheckoutCreateSubscriptionFromSubscription(createRes.Subscription),
+		User:                              subscription.CheckoutCreateUserFromUser(createRes.User),
+		PaymentId:                         createRes.PaymentId,
+		InvoiceId:                         createRes.InvoiceId,
+		Paid:                              createRes.Paid,
+		Link:                              createRes.Link,
+		Action:                            createRes.Action,
+		HasOtherPendingCryptoSubscription: createRes.OtherPendingCryptoSubscription != nil,
 	}, nil
 }

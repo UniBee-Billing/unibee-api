@@ -16,8 +16,8 @@ type ListReq struct {
 	Count      int     `json:"count"  dc:"Count Of Per Page" `
 }
 type ListRes struct {
-	Plans []*merhcnatPlan.PlanDetail `json:"plans" dc:"Plan Detail"`
-	Total int                        `json:"total" dc:"Total"`
+	Plans []*merhcnatPlan.PublicPlanDetail `json:"plans" dc:"Plan Detail"`
+	Total int                              `json:"total" dc:"Total"`
 }
 
 type CodeApplyPreviewReq struct {
@@ -32,8 +32,8 @@ type CodeApplyPreviewReq struct {
 }
 
 type CodeApplyPreviewRes struct {
-	Valid          bool                       `json:"valid" dc:"The apply preview result, true or false" `
-	DiscountAmount int64                      `json:"discountAmount" dc:"The discount amount can apply to plan" `
-	DiscountCode   *bean.MerchantDiscountCode `json:"discountCode" dc:"The discount code object" `
-	FailureReason  string                     `json:"failureReason" dc:"The apply preview failure reason" `
+	Valid          bool                 `json:"valid" dc:"The apply preview result, true or false" `
+	DiscountAmount int64                `json:"discountAmount" dc:"The discount amount can apply to plan" `
+	DiscountCode   *bean.PublicDiscount `json:"discountCode" dc:"The discount code object" `
+	FailureReason  string               `json:"failureReason" dc:"The apply preview failure reason" `
 }

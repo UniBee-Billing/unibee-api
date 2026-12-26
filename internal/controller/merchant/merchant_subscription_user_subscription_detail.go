@@ -26,6 +26,7 @@ func (c *ControllerSubscription) UserSubscriptionDetail(ctx context.Context, req
 		user = query.GetUserAccountById(ctx, req.UserId)
 	}
 	utility.Assert(user != nil, "user not found")
+	utility.Assert(user.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 	if !_interface.Context().Get(ctx).IsOpenApiCall {
 		//Admin Portal
 		one := query.GetLatestActiveOrIncompleteOrCreateSubscriptionByUserId(ctx, user.Id, _interface.GetMerchantId(ctx), req.ProductId)
@@ -78,7 +79,7 @@ func (c *ControllerSubscription) UserSubscriptionDetail(ctx context.Context, req
 	}
 
 	return &subscription.UserSubscriptionDetailRes{
-		User:                                bean.SimplifyUserAccount(user),
+		User:                                bean.SimplifyUserAccountWithContext(ctx, user),
 		Subscription:                        nil,
 		Plan:                                nil,
 		Gateway:                             nil,

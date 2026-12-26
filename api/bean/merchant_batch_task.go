@@ -58,7 +58,7 @@ func SimplifyMerchantBatchTask(one *entity.MerchantBatchTask) *MerchantBatchTask
 		FailureReason:  one.FailReason,
 		TaskType:       one.TaskType,
 		SuccessCount:   one.SuccessCount,
-		UploadFileUrl:  one.UploadFileUrl,
+		UploadFileUrl:  "", // never expose the raw oss file url; download via /export/{taskId}
 		CreateTime:     one.CreateTime,
 		LastUpdateTime: one.LastUpdateTime,
 		Format:         one.Format,

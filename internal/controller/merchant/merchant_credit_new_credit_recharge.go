@@ -18,6 +18,7 @@ func (c *ControllerCredit) NewCreditRecharge(ctx context.Context, req *credit.Ne
 	utility.Assert(req.GatewayId > 0, "invalid GatewayId")
 	gateway := query.GetGatewayById(ctx, req.GatewayId)
 	utility.Assert(gateway != nil, "gateway not found")
+	utility.Assert(gateway.MerchantId == _interface.GetMerchantId(ctx), "gateway not found")
 	utility.Assert(req.RechargeAmount > 0, "invalid Amount")
 	utility.Assert(len(req.Currency) > 0, "invalid currency")
 	if len(req.Name) == 0 {

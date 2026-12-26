@@ -4,7 +4,6 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
 	"net/http"
-	"strconv"
 	"unibee/internal/logic/analysis/quickbooks"
 )
 
@@ -24,23 +23,26 @@ func QuickBooksAuthorizationEntry(r *ghttp.Request) {
 		r.Exit()
 		return
 	}
-	g.Log().Infof(r.Context(), "QuickBooksAuthorizationEntry code:%s, realmId:%s, state:%s", code, realmId, state)
-	merchantId, err := strconv.ParseInt(state.String(), 10, 64)
-	if err != nil {
-		g.Log().Errorf(r.Context(), "QuickBooksAuthorizationEntry invalid merchantId")
-		r.Response.Status = http.StatusForbidden
-		r.Exit()
+	merchantId, config := quickbooks.FindMerchantIdByQuickBooksOAuthState(r.Context(), state.String())
+	if merchantId == 0 || config == nil {
+		r.Response.WriteStatus(http.StatusForbidden, "Invalid OAuth state")
 		return
 	}
+	if !quickbooks.ConsumeQuickBooksOAuthState(r.Context(), merchantId, state.String()) {
+		r.Response.WriteStatus(http.StatusForbidden, "Invalid OAuth state")
+		return
+	}
+	g.Log().Infof(r.Context(), "QuickBooksAuthorizationEntry realmId:%s, merchantId:%d", realmId, merchantId)
 	var returnUrl = ""
-	config := quickbooks.GetMerchantQuickBooksConfig(r.Context(), uint64(merchantId))
 	if config != nil && config.SetupReturnUrl != "" {
 		returnUrl = config.SetupReturnUrl
 	}
 
-	err = quickbooks.SetupMerchantQuickBooksConfig(r.Context(), uint64(merchantId), &quickbooks.MerchantQuickBooksConfig{
-		Code:    code.String(),
-		RealmId: realmId.String(),
+	err := quickbooks.SetupMerchantQuickBooksConfig(r.Context(), merchantId, &quickbooks.MerchantQuickBooksConfig{
+		SetupReturnUrl: returnUrl,
+		OAuthState:     "",
+		Code:           code.String(),
+		RealmId:        realmId.String(),
 	})
 	if err != nil {
 		g.Log().Errorf(r.Context(), "SetupMerchantQuickBooksConfig err:%s", err.Error())
@@ -54,5 +56,4 @@ func QuickBooksAuthorizationEntry(r *ghttp.Request) {
 	} else {
 		r.Response.Write("success")
 	}
-	return
 }

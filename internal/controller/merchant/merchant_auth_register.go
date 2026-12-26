@@ -9,6 +9,7 @@ import (
 	"unibee/internal/cmd/i18n"
 	"unibee/internal/logic/merchant"
 	"unibee/internal/logic/middleware/license"
+	"unibee/internal/logic/otp"
 	"unibee/utility"
 
 	"github.com/gogf/gf/v2/frame/g"
@@ -50,10 +51,7 @@ func (c *ControllerAuth) Register(ctx context.Context, req *auth.RegisterReq) (r
 	_, err = g.Redis().Expire(ctx, CacheKeyMerchantRegisterPrefix+req.Email, 3*24*60*60)
 	utility.AssertError(err, "Server Error")
 	verificationCode := utility.GenerateRandomCode(6)
-	fmt.Println("verification ", verificationCode)
-	_, err = g.Redis().Set(ctx, CacheKeyMerchantRegisterPrefix+req.Email+"-verify", verificationCode)
-	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Expire(ctx, CacheKeyMerchantRegisterPrefix+req.Email+"-verify", 3*24*60*60)
+	err = otp.StoreWithTTL(ctx, otp.Key(otp.FlowMerchantRegister, 0, req.Email), verificationCode, 3*24*60*60)
 	utility.AssertError(err, "Server Error")
 
 	list := query.GetActiveMerchantList(ctx)

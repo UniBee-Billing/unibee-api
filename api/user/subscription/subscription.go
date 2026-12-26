@@ -18,7 +18,7 @@ type UserCurrentSubscriptionDetailRes struct {
 	CreditAccounts                      []*bean.CreditAccount                   `json:"creditAccounts" dc:"creditAccounts"`
 	Subscription                        *bean.Subscription                      `json:"subscription" dc:"Subscription"`
 	Plan                                *bean.Plan                              `json:"plan" dc:"Plan"`
-	Gateway                             *detail.Gateway                         `json:"gateway" dc:"Gateway"`
+	Gateway                             *detail.UserGateway                     `json:"gateway" dc:"Gateway"`
 	AddonParams                         []*bean.PlanAddonParam                  `json:"addonParams" dc:"AddonParams"`
 	Addons                              []*bean.PlanAddonDetail                 `json:"addons" dc:"Plan Addon"`
 	LatestInvoice                       *bean.Invoice                           `json:"latestInvoice" dc:"LatestInvoice"`
@@ -36,7 +36,7 @@ type DetailRes struct {
 	CreditAccounts                      []*bean.CreditAccount                   `json:"creditAccounts" dc:"creditAccounts"`
 	Subscription                        *bean.Subscription                      `json:"subscription" dc:"Subscription"`
 	Plan                                *bean.Plan                              `json:"plan" dc:"Plan"`
-	Gateway                             *detail.Gateway                         `json:"gateway" dc:"Gateway"`
+	Gateway                             *detail.UserGateway                     `json:"gateway" dc:"Gateway"`
 	AddonParams                         []*bean.PlanAddonParam                  `json:"addonParams" dc:"AddonParams"`
 	Addons                              []*bean.PlanAddonDetail                 `json:"addons" dc:"Plan Addon"`
 	LatestInvoice                       *bean.Invoice                           `json:"latestInvoice" dc:"LatestInvoice"`
@@ -67,29 +67,29 @@ type CreatePreviewReq struct {
 	ApplyPromoCreditAmount *int64                 `json:"applyPromoCreditAmount"  dc:"apply promo credit amount, auto compute if not specified"`
 }
 type CreatePreviewRes struct {
-	Plan                      *bean.Plan                 `json:"plan"`
-	TrialEnd                  int64                      `json:"trialEnd"                    description:"trial_end, utc time"` // trial_end, utc time
-	Quantity                  int64                      `json:"quantity"`
-	Gateway                   *detail.Gateway            `json:"gateway"`
-	AddonParams               []*bean.PlanAddonParam     `json:"addonParams"`
-	Addons                    []*bean.PlanAddonDetail    `json:"addons"`
-	OriginAmount              int64                      `json:"originAmount"                `
-	TotalAmount               int64                      `json:"totalAmount"                `
-	DiscountAmount            int64                      `json:"discountAmount"`
-	Currency                  string                     `json:"currency"              `
-	Invoice                   *bean.Invoice              `json:"invoice"`
-	UserId                    uint64                     `json:"userId" `
-	Email                     string                     `json:"email" `
-	VatCountryCode            string                     `json:"vatCountryCode"              `
-	VatCountryName            string                     `json:"vatCountryName"              `
-	TaxPercentage             int64                      `json:"taxPercentage"              `
-	VatNumber                 string                     `json:"vatNumber"              `
-	VatNumberValidate         *bean.ValidResult          `json:"vatNumberValidate"              `
-	Discount                  *bean.MerchantDiscountCode `json:"discount" `
-	VatNumberValidateMessage  string                     `json:"vatNumberValidateMessage" `
-	DiscountMessage           string                     `json:"discountMessage" `
-	OtherActiveSubscriptionId string                     `json:"otherActiveSubscriptionId" description:"other active or incomplete subscription id "`
-	ApplyPromoCredit          bool                       `json:"applyPromoCredit"  dc:"apply promo credit or not"`
+	Plan                      *bean.Plan              `json:"plan"`
+	TrialEnd                  int64                   `json:"trialEnd"                    description:"trial_end, utc time"` // trial_end, utc time
+	Quantity                  int64                   `json:"quantity"`
+	Gateway                   *detail.UserGateway     `json:"gateway"`
+	AddonParams               []*bean.PlanAddonParam  `json:"addonParams"`
+	Addons                    []*bean.PlanAddonDetail `json:"addons"`
+	OriginAmount              int64                   `json:"originAmount"                `
+	TotalAmount               int64                   `json:"totalAmount"                `
+	DiscountAmount            int64                   `json:"discountAmount"`
+	Currency                  string                  `json:"currency"              `
+	Invoice                   *bean.Invoice           `json:"invoice"`
+	UserId                    uint64                  `json:"userId" `
+	Email                     string                  `json:"email" `
+	VatCountryCode            string                  `json:"vatCountryCode"              `
+	VatCountryName            string                  `json:"vatCountryName"              `
+	TaxPercentage             int64                   `json:"taxPercentage"              `
+	VatNumber                 string                  `json:"vatNumber"              `
+	VatNumberValidate         *bean.ValidResult       `json:"vatNumberValidate"              `
+	Discount                  *bean.PublicDiscount    `json:"discount" `
+	VatNumberValidateMessage  string                  `json:"vatNumberValidateMessage" `
+	DiscountMessage           string                  `json:"discountMessage" `
+	OtherActiveSubscriptionId string                  `json:"otherActiveSubscriptionId" description:"other active or incomplete subscription id "`
+	ApplyPromoCredit          bool                    `json:"applyPromoCredit"  dc:"apply promo credit or not"`
 }
 
 type CreateReq struct {
@@ -135,16 +135,16 @@ type UpdatePreviewReq struct {
 	ApplyPromoCreditAmount *int64                 `json:"applyPromoCreditAmount"  dc:"apply promo credit amount, auto compute if not specified"`
 }
 type UpdatePreviewRes struct {
-	OriginAmount      int64                      `json:"originAmount"                `
-	TotalAmount       int64                      `json:"totalAmount"                `
-	DiscountAmount    int64                      `json:"discountAmount"`
-	Currency          string                     `json:"currency"              `
-	Invoice           *bean.Invoice              `json:"invoice"`
-	NextPeriodInvoice *bean.Invoice              `json:"nextPeriodInvoice"`
-	ProrationDate     int64                      `json:"prorationDate"`
-	Discount          *bean.MerchantDiscountCode `json:"discount" `
-	DiscountMessage   string                     `json:"discountMessage" `
-	ApplyPromoCredit  bool                       `json:"applyPromoCredit"  dc:"apply promo credit or not"`
+	OriginAmount      int64                `json:"originAmount"                `
+	TotalAmount       int64                `json:"totalAmount"                `
+	DiscountAmount    int64                `json:"discountAmount"`
+	Currency          string               `json:"currency"              `
+	Invoice           *bean.Invoice        `json:"invoice"`
+	NextPeriodInvoice *bean.Invoice        `json:"nextPeriodInvoice"`
+	ProrationDate     int64                `json:"prorationDate"`
+	Discount          *bean.PublicDiscount `json:"discount" `
+	DiscountMessage   string               `json:"discountMessage" `
+	ApplyPromoCredit  bool                 `json:"applyPromoCredit"  dc:"apply promo credit or not"`
 }
 
 type UpdateReq struct {

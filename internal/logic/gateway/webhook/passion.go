@@ -65,7 +65,7 @@ func (c PayssionWebhook) GatewayRedirect(r *ghttp.Request, gateway *entity.Merch
 		response = ""
 		//Payment Redirect
 		payment = query.GetPaymentByPaymentId(r.Context(), payIdStr)
-		if payment != nil {
+		if payment != nil && payment.GatewayId == gateway.Id && payment.MerchantId == gateway.MerchantId {
 			success := r.Get("success")
 			if success != nil {
 				if success.String() == "true" {

@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"unibee/api/bean"
+	beandetail "unibee/api/bean/detail"
 	"unibee/internal/consts"
 	_interface "unibee/internal/interface/context"
 	"unibee/internal/logic/subscription/service/detail"
@@ -20,15 +21,16 @@ func (c *ControllerSubscription) UserCurrentSubscriptionDetail(ctx context.Conte
 			return nil, err
 		}
 		if subscriptionDetail != nil {
+			scrubSubscriptionDetailMerchantMember(subscriptionDetail)
 			return &subscription.UserCurrentSubscriptionDetailRes{
 				User:                                subscriptionDetail.User,
 				PromoCreditAccounts:                 bean.SimplifyCreditAccountList(ctx, query.GetCreditAccountListByUserId(ctx, user.Id, consts.CreditAccountTypePromo)),
 				CreditAccounts:                      bean.SimplifyCreditAccountList(ctx, query.GetCreditAccountListByUserId(ctx, user.Id, consts.CreditAccountTypeMain)),
 				Subscription:                        subscriptionDetail.Subscription,
-				Plan:                                subscriptionDetail.Plan,
-				Gateway:                             subscriptionDetail.Gateway,
+				Plan:                                bean.CustomerPlanView(subscriptionDetail.Plan),
+				Gateway:                             beandetail.UserGatewayFromGateway(subscriptionDetail.Gateway),
 				AddonParams:                         subscriptionDetail.AddonParams,
-				Addons:                              subscriptionDetail.Addons,
+				Addons:                              bean.CustomerPlanAddonList(subscriptionDetail.Addons),
 				LatestInvoice:                       subscriptionDetail.LatestInvoice,
 				UnfinishedSubscriptionPendingUpdate: subscriptionDetail.UnfinishedSubscriptionPendingUpdate,
 			}, nil

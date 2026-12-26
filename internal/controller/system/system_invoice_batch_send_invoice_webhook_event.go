@@ -12,6 +12,7 @@ import (
 )
 
 func (c *ControllerInvoice) BatchSendInvoiceWebhookEvent(ctx context.Context, req *invoice.BatchSendInvoiceWebhookEventReq) (res *invoice.BatchSendInvoiceWebhookEventRes, err error) {
+	assertSystemAdmin(ctx)
 	utility.Assert(len(req.InvoiceIds) > 0, "Empty invoiceIds")
 
 	for _, invoiceId := range req.InvoiceIds {

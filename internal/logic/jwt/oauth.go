@@ -83,7 +83,7 @@ func ValidateOAuthJsJWT(ctx context.Context, tokenString string) (*OAuthJsClaims
 	sign := GenerateOAuthSign(claims.Email, claims.Name)
 
 	if claims.Sign != sign {
-		g.Log().Errorf(ctx, "ValidateOAuthJsJWT Invalid token sign:%s verifySign:%s email:%s name:%s", claims.Sign, sign, claims.Email, claims.Name)
+		g.Log().Error(ctx, "ValidateOAuthJsJWT invalid token sign")
 		return nil, fmt.Errorf("invalid oauth token sign")
 	}
 

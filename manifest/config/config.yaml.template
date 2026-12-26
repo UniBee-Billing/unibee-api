@@ -1,6 +1,9 @@
 env: local
 
 server:
+  # Operational endpoints are disabled until a deployment-specific credential is set.
+  # SYSTEM_ADMIN_PASSWORD overrides this value; send it in System-Admin-Password.
+  systemAdminPassword: ""
   address:     ":8088"
   domainPath: "http://127.0.0.1:8088"
   tokenKey: "3^&secret-key-for-UniBee*1!8*"

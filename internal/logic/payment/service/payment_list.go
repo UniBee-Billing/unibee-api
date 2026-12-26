@@ -85,7 +85,7 @@ func PaymentList(ctx context.Context, req *PaymentListInternalReq) (PaymentDetai
 	}
 	for _, one := range list {
 		mainList = append(mainList, &detail.PaymentDetail{
-			User:    bean.SimplifyUserAccount(query.GetUserAccountById(ctx, one.UserId)),
+			User:    bean.SimplifyUserAccountWithContext(ctx, query.GetUserAccountById(ctx, one.UserId)),
 			Payment: bean.SimplifyPayment(one),
 			Gateway: detail.ConvertGatewayDetail(ctx, query.GetGatewayById(ctx, one.GatewayId)),
 			Invoice: detail2.InvoiceDetail(ctx, one.InvoiceId),

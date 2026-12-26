@@ -69,6 +69,7 @@ func (c *ControllerSubscription) ActiveSubscriptionImport(ctx context.Context, r
 		plan = query.GetPlanByExternalPlanId(ctx, merchantId, req.ExternalPlanId)
 	}
 	utility.Assert(plan != nil, "can't find plan by ExternalPlanId or planId")
+	utility.Assert(plan.MerchantId == merchantId, "can't find plan by ExternalPlanId or planId")
 	utility.Assert(plan.Status != consts.PlanStatusEditable, "plan status should not editable")
 	anotherSub := query.GetLatestActiveOrIncompleteSubscriptionByUserId(ctx, user.Id, merchantId, plan.ProductId)
 	utility.Assert(anotherSub == nil || anotherSub.ExternalSubscriptionId == req.ExternalSubscriptionId, "User Already have anther active subscription in same product")

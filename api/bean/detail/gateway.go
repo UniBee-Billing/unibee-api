@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unibee/api/bean"
 	"unibee/internal/consts"
 	_interface "unibee/internal/interface"
 	gateway2 "unibee/internal/logic/gateway"
@@ -62,6 +63,29 @@ type Gateway struct {
 	IsDefault                     bool                             `json:"isDefault"  dc:""`
 	CompanyIssuer                 *GatewayCompanyIssuer            `json:"companyIssuer" dc:""`
 	Metadata                      map[string]interface{}           `json:"metadata"                  description:""`
+}
+
+type PublicGateway struct {
+	Id                  uint64                      `json:"gatewayId"`
+	Name                string                      `json:"name" description:"The name of gateway"`
+	Description         string                      `json:"description" description:"The description of gateway"`
+	GatewayName         string                      `json:"gatewayName" description:"The gateway name, stripe|paypal|changelly|unitpay|payssion|cryptadium"`
+	DisplayName         string                      `json:"displayName" description:"The gateway display name, used at checkout"`
+	GatewayIcons        []string                    `json:"gatewayIcons" description:"The gateway icons, used at checkout"`
+	GatewayLogo         string                      `json:"gatewayLogo"`
+	GatewayType         int64                       `json:"gatewayType" description:"gateway type: 1-Card | 2-Crypto | 3-Wire Transfer | 4-PayPal | 5-Credit | 6-Alipay+ | 7-Hyperswitch | 8-External"`
+	GatewayPaymentTypes []*PublicGatewayPaymentType `json:"gatewayPaymentTypes" dc:"gatewayPaymentTypes"`
+	Archive             bool                        `json:"archive" dc:""`
+	AutoChargeEnabled   bool                        `json:"autoChargeEnabled" dc:""`
+	IsDefault           bool                        `json:"isDefault" dc:""`
+}
+
+type PublicGatewayPaymentType struct {
+	Name        string `json:"name"`
+	PaymentType string `json:"paymentType"`
+	CountryName string `json:"countryName"`
+	AutoCharge  bool   `json:"autoCharge"`
+	Category    string `json:"category"`
 }
 
 type GatewayBank struct {
@@ -207,7 +231,7 @@ func ConvertGatewayDetail(ctx context.Context, one *entity.MerchantGateway) *Gat
 		companyIssuer.IssueLogo = fmt.Sprintf("%s", v)
 	}
 
-	return &Gateway{
+	view := &Gateway{
 		Id:                            one.Id,
 		Name:                          name,
 		Description:                   description,
@@ -242,6 +266,10 @@ func ConvertGatewayDetail(ctx context.Context, one *entity.MerchantGateway) *Gat
 		Metadata:                      metadata,
 		CompanyIssuer:                 companyIssuer,
 	}
+	if bean.IsCustomerPortalContext(ctx) {
+		return CustomerGatewayView(view)
+	}
+	return view
 }
 
 func toUpperFirst(s string, target string) string {
@@ -262,6 +290,143 @@ func ConvertGatewayList(ctx context.Context, ones []*entity.MerchantGateway) (li
 	}
 	for _, one := range ones {
 		list = append(list, ConvertGatewayDetail(ctx, one))
+	}
+	return list
+}
+
+func PublicGatewayFromGateway(gateway *Gateway) *PublicGateway {
+	if gateway == nil {
+		return nil
+	}
+	paymentTypes := make([]*PublicGatewayPaymentType, 0, len(gateway.GatewayPaymentTypes))
+	for _, paymentType := range gateway.GatewayPaymentTypes {
+		if paymentType == nil {
+			continue
+		}
+		paymentTypes = append(paymentTypes, publicGatewayPaymentTypeFromGatewayPaymentType(paymentType))
+	}
+	return &PublicGateway{
+		Id:                  gateway.Id,
+		Name:                gateway.Name,
+		Description:         gateway.Description,
+		GatewayName:         gateway.GatewayName,
+		DisplayName:         gateway.DisplayName,
+		GatewayIcons:        gateway.GatewayIcons,
+		GatewayLogo:         gateway.GatewayLogo,
+		GatewayType:         gateway.GatewayType,
+		GatewayPaymentTypes: paymentTypes,
+		Archive:             gateway.Archive,
+		AutoChargeEnabled:   gateway.AutoChargeEnabled,
+		IsDefault:           gateway.IsDefault,
+	}
+}
+
+func publicGatewayPaymentTypeFromGatewayPaymentType(paymentType *_interface.GatewayPaymentType) *PublicGatewayPaymentType {
+	if paymentType == nil {
+		return nil
+	}
+	return &PublicGatewayPaymentType{
+		Name:        paymentType.Name,
+		PaymentType: paymentType.PaymentType,
+		CountryName: paymentType.CountryName,
+		AutoCharge:  paymentType.AutoCharge,
+		Category:    paymentType.Category,
+	}
+}
+
+func ConvertPublicGatewayList(ctx context.Context, ones []*entity.MerchantGateway) (list []*PublicGateway) {
+	if len(ones) == 0 {
+		return make([]*PublicGateway, 0)
+	}
+	for _, one := range ones {
+		publicGateway := PublicGatewayFromGateway(ConvertGatewayDetail(ctx, one))
+		if publicGateway != nil {
+			list = append(list, publicGateway)
+		}
+	}
+	return list
+}
+
+// UserGateway is the authenticated user-portal view of a payment gateway.
+//
+// It exposes only what the customer portal renders: branding/identity, the payment
+// type catalogue and the wire-transfer receiving-bank details (the merchant's own bank,
+// which an authenticated payer needs in order to pay). It deliberately omits every
+// merchant-internal/integration field carried by the full Gateway (gatewayKey,
+// gatewaySecret, webhookSecret, webhookEndpointUrl, currencyExchange, countryConfig,
+// companyIssuer, raw metadata, setup flags, sort, createTime, key/secret display names,
+// etc.). Kept separate from PublicGateway (checkout) on purpose so the two surfaces can
+// evolve independently.
+type UserGateway struct {
+	Id                  uint64                    `json:"gatewayId"`
+	Name                string                    `json:"name" description:"The name of gateway"`
+	GatewayName         string                    `json:"gatewayName" description:"The gateway name, stripe|paypal|changelly|unitpay|payssion|cryptadium"`
+	DisplayName         string                    `json:"displayName" description:"The gateway display name, used at user portal"`
+	GatewayIcons        []string                  `json:"gatewayIcons" description:"The gateway icons, used at user portal"`
+	GatewayLogo         string                    `json:"gatewayLogo"`
+	GatewayType         int64                     `json:"gatewayType" description:"gateway type: 1-Card | 2-Crypto | 3-Wire Transfer | 4-PayPal | 5-Credit | 6-Alipay+ | 7-Hyperswitch | 8-External"`
+	GatewayPaymentTypes []*UserGatewayPaymentType `json:"gatewayPaymentTypes" dc:"gatewayPaymentTypes"`
+	MinimumAmount       int64                     `json:"minimumAmount" description:"The minimum amount of wire transfer"`
+	Currency            string                    `json:"currency" description:"The currency of wire transfer"`
+	Bank                *GatewayBank              `json:"bank" dc:"The receiving bank of wire transfer"`
+}
+
+type UserGatewayPaymentType struct {
+	Name        string `json:"name"`
+	PaymentType string `json:"paymentType"`
+	CountryName string `json:"countryName"`
+	AutoCharge  bool   `json:"autoCharge"`
+	Category    string `json:"category"`
+}
+
+func userGatewayPaymentTypeFromGatewayPaymentType(paymentType *_interface.GatewayPaymentType) *UserGatewayPaymentType {
+	if paymentType == nil {
+		return nil
+	}
+	return &UserGatewayPaymentType{
+		Name:        paymentType.Name,
+		PaymentType: paymentType.PaymentType,
+		CountryName: paymentType.CountryName,
+		AutoCharge:  paymentType.AutoCharge,
+		Category:    paymentType.Category,
+	}
+}
+
+func UserGatewayFromGateway(gateway *Gateway) *UserGateway {
+	if gateway == nil {
+		return nil
+	}
+	paymentTypes := make([]*UserGatewayPaymentType, 0, len(gateway.GatewayPaymentTypes))
+	for _, paymentType := range gateway.GatewayPaymentTypes {
+		if paymentType == nil {
+			continue
+		}
+		paymentTypes = append(paymentTypes, userGatewayPaymentTypeFromGatewayPaymentType(paymentType))
+	}
+	return &UserGateway{
+		Id:                  gateway.Id,
+		Name:                gateway.Name,
+		GatewayName:         gateway.GatewayName,
+		DisplayName:         gateway.DisplayName,
+		GatewayIcons:        gateway.GatewayIcons,
+		GatewayLogo:         gateway.GatewayLogo,
+		GatewayType:         gateway.GatewayType,
+		GatewayPaymentTypes: paymentTypes,
+		MinimumAmount:       gateway.MinimumAmount,
+		Currency:            gateway.Currency,
+		Bank:                gateway.Bank,
+	}
+}
+
+func ConvertUserGatewayList(ctx context.Context, ones []*entity.MerchantGateway) (list []*UserGateway) {
+	if len(ones) == 0 {
+		return make([]*UserGateway, 0)
+	}
+	for _, one := range ones {
+		userGateway := UserGatewayFromGateway(ConvertGatewayDetail(ctx, one))
+		if userGateway != nil {
+			list = append(list, userGateway)
+		}
 	}
 	return list
 }
@@ -305,4 +470,11 @@ func CopyGatewayCompanyIssuer(one *entity.MerchantGateway, targetMetaData map[st
 			targetMetaData["IssueLogo"] = issueLogo
 		}
 	}
+}
+
+func CustomerGatewayView(one *Gateway) *Gateway {
+	if one == nil {
+		return nil
+	}
+	return &Gateway{Id: one.Id, Name: one.Name, Description: one.Description, GatewayName: one.GatewayName, DisplayName: one.DisplayName, GatewayIcons: one.GatewayIcons, GatewayLogo: one.GatewayLogo, GatewayType: one.GatewayType, GatewayPaymentTypes: one.GatewayPaymentTypes, Archive: one.Archive, AutoChargeEnabled: one.AutoChargeEnabled, IsDefault: one.IsDefault, Currency: one.Currency, MinimumAmount: one.MinimumAmount, Bank: one.Bank, CompanyIssuer: one.CompanyIssuer}
 }

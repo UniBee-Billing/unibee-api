@@ -92,7 +92,7 @@ func (c *ControllerProfile) Get(ctx context.Context, req *profile.GetReq) (res *
 		}
 	}
 	return &profile.GetRes{
-		Merchant:                     bean.SimplifyMerchant(merchant),
+		Merchant:                     bean.SimplifyMerchantProfile(merchant),
 		MerchantMember:               detail.ConvertMemberToDetail(ctx, member),
 		DefaultCurrency:              defaultCurrency,
 		Currency:                     currency.GetMerchantCurrencies(),

@@ -9,6 +9,7 @@ import (
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
+	"unibee/utility"
 )
 
 type SubscriptionOnetimeAddonPurchaseListInternalReq struct {
@@ -19,6 +20,7 @@ type SubscriptionOnetimeAddonPurchaseListInternalReq struct {
 }
 
 func SubscriptionOnetimeAddonPurchaseList(ctx context.Context, req *SubscriptionOnetimeAddonPurchaseListInternalReq) (list []*detail.SubscriptionOnetimeAddonDetail) {
+	assertPurchaseListUser(ctx, req.MerchantId, req.UserId)
 	var mainList []*entity.SubscriptionOnetimeAddon
 	if req.Count <= 0 {
 		req.Count = 100
@@ -65,4 +67,9 @@ func SubscriptionOnetimeAddonPurchaseList(ctx context.Context, req *Subscription
 		})
 	}
 	return list
+}
+
+func assertPurchaseListUser(ctx context.Context, merchantId, userId uint64) {
+	user := query.GetUserAccountById(ctx, userId)
+	utility.Assert(user != nil && user.MerchantId == merchantId, "user not found")
 }

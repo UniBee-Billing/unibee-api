@@ -22,7 +22,7 @@ func (c *ControllerVat) NumberValidateHistoryActivate(ctx context.Context, req *
 	utility.Assert(req.CompanyName != "", "Invalid Company Name")
 	utility.Assert(req.CompanyAddress != "", "Invalid Company Address")
 	one := query.GetVatNumberValidateHistoryById(ctx, req.HistoryId)
-	utility.Assert(one != nil, "Invalid History Id")
+	requireMerchantVatHistory(ctx, one)
 	validateMessage := one.ValidateMessage
 	if !strings.HasPrefix(validateMessage, "[Manual]") {
 		validateMessage = fmt.Sprintf("[Manual]%s", validateMessage)

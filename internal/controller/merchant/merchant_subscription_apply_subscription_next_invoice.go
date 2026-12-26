@@ -77,7 +77,7 @@ func (c *ControllerSubscription) ApplySubscriptionNextInvoice(ctx context.Contex
 			GmtModify:       one.GmtModify,
 			Paid:            one.Paid,
 			Link:            one.Link,
-			MerchantMember:  detail.ConvertMemberToDetail(ctx, query.GetMerchantMemberById(ctx, uint64(one.MerchantMemberId))),
+			MerchantMember:  bean.SimplifyMerchantMember(query.GetMerchantMemberById(ctx, uint64(one.MerchantMemberId))),
 			EffectImmediate: one.EffectImmediate,
 			EffectTime:      one.EffectTime,
 			Note:            one.Note,

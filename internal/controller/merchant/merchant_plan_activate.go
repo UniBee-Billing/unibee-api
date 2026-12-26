@@ -25,6 +25,7 @@ func (c *ControllerPlan) Activate(ctx context.Context, req *_plan.ActivateReq) (
 	utility.Assert(req.PlanId > 0, "plan should > 0")
 	plan := query.GetPlanById(ctx, req.PlanId)
 	utility.Assert(plan != nil, "plan not found")
+	utility.Assert(plan.MerchantId == _interface.GetMerchantId(ctx), "plan not found")
 	plan2.PlanOrAddonIntervalVerify(ctx, req.PlanId)
 
 	//Activate Plan

@@ -11,6 +11,7 @@ import (
 )
 
 func (c *ControllerPayment) PaymentCallbackAgain(ctx context.Context, req *payment.PaymentCallbackAgainReq) (res *payment.PaymentCallbackAgainRes, err error) {
+	assertSystemAdmin(ctx)
 	one := query.GetPaymentByPaymentId(ctx, req.PaymentId)
 	utility.Assert(one != nil, "payment not found")
 	invoice := query.GetInvoiceByInvoiceId(ctx, one.InvoiceId)

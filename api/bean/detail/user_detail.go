@@ -11,6 +11,7 @@ import (
 	"unibee/internal/logic/user/vat"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
+	"unibee/utility"
 )
 
 type UserAccountDetail struct {
@@ -69,7 +70,7 @@ type UserAccountDetail struct {
 	GatewayPaymentType  string                 `json:"gatewayPaymentType"              description:""`
 }
 
-func ConvertUserAccountToDetail(ctx context.Context, one *entity.UserAccount) *UserAccountDetail {
+func convertUserAccountToDetail(ctx context.Context, one *entity.UserAccount, maskMetadata bool) *UserAccountDetail {
 	if one == nil {
 		return nil
 	}
@@ -80,6 +81,10 @@ func ConvertUserAccountToDetail(ctx context.Context, one *entity.UserAccount) *U
 		if err != nil {
 			fmt.Printf("ConvertUserAccountToDetail Unmarshal Metadata error:%s", err.Error())
 		}
+	}
+
+	if maskMetadata {
+		metadata = utility.MaskSensitiveMetadata(metadata)
 	}
 
 	var taxPercentage = one.TaxPercentage
@@ -147,13 +152,13 @@ func ConvertUserAccountToDetail(ctx context.Context, one *entity.UserAccount) *U
 }
 
 type UserAdminNoteDetail struct {
-	Id               uint64                `json:"id"               description:"Id"`
-	CreateTime       int64                 `json:"createTime"       description:"CreateTime, UTC Time"`
-	UserId           uint64                `json:"userId"           description:"user_id"`
-	MerchantMemberId int64                 `json:"merchantMemberId" description:"merchant_user_id"`
-	Note             string                `json:"note"             description:"note"`
-	UserAccount      *bean.UserAccount     `json:"userAccount"     description:"User Account"`
-	MerchantMember   *MerchantMemberDetail `json:"merchantMember"     description:"Merchant Member"`
+	Id               uint64               `json:"id"               description:"Id"`
+	CreateTime       int64                `json:"createTime"       description:"CreateTime, UTC Time"`
+	UserId           uint64               `json:"userId"           description:"user_id"`
+	MerchantMemberId int64                `json:"merchantMemberId" description:"merchant_user_id"`
+	Note             string               `json:"note"             description:"note"`
+	UserAccount      *bean.UserAccount    `json:"userAccount"     description:"User Account"`
+	MerchantMember   *bean.MerchantMember `json:"merchantMember"     description:"Merchant Member"`
 }
 
 func ConvertUserAdminNoteDetail(ctx context.Context, one *entity.UserAdminNote) *UserAdminNoteDetail {
@@ -166,7 +171,14 @@ func ConvertUserAdminNoteDetail(ctx context.Context, one *entity.UserAdminNote) 
 		CreateTime:       one.CreateTime,
 		UserId:           one.UserId,
 		MerchantMemberId: one.MerchantMemberId,
-		UserAccount:      bean.SimplifyUserAccount(query.GetUserAccountById(ctx, one.UserId)),
-		MerchantMember:   ConvertMemberToDetail(ctx, query.GetMerchantMemberById(ctx, uint64(one.MerchantMemberId))),
+		UserAccount:      bean.SimplifyUserAccountWithContext(ctx, query.GetUserAccountById(ctx, one.UserId)),
+		MerchantMember:   bean.SimplifyMerchantMember(query.GetMerchantMemberById(ctx, uint64(one.MerchantMemberId))),
 	}
+}
+
+func ConvertUserAccountToDetail(ctx context.Context, one *entity.UserAccount) *UserAccountDetail {
+	return convertUserAccountToDetail(ctx, one, bean.ShouldMaskUserMetadataForPortal(ctx))
+}
+func ConvertUserAccountToDetailWithoutMetadataMask(ctx context.Context, one *entity.UserAccount) *UserAccountDetail {
+	return convertUserAccountToDetail(ctx, one, false)
 }

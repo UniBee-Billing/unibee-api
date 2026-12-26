@@ -11,6 +11,6 @@ type DetailReq struct {
 	PlanId uint64 `json:"planId" dc:"PlanId" v:"required"`
 }
 type DetailRes struct {
-	Plan     *detail.PlanDetail `json:"plan" dc:"Plan Detail"`
-	Merchant *bean.Merchant     `json:"merchant" dc:"Merchant"`
+	Plan     *detail.PublicPlanDetail `json:"plan" dc:"Plan Detail"`
+	Merchant *bean.PublicMerchant     `json:"merchant" dc:"Merchant"`
 }

@@ -185,6 +185,7 @@ func BulkMetricLimitPlanBindingReplace(ctx context.Context, plan *entity.Plan, p
 			utility.Assert(ml.MetricLimit > 0, "invalid MetricLimit")
 			me := query.GetMerchantMetric(ctx, ml.MetricId)
 			utility.Assert(me != nil, "metric not found")
+			utility.Assert(me.MerchantId == plan.MerchantId, "metric merchantId not match")
 			utility.Assert(me.Type == MetricTypeLimitMetered, "metric type invalid")
 
 			if old, ok := oldMap[ml.MetricId]; ok {
