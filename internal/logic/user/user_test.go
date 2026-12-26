@@ -2,7 +2,6 @@ package user
 
 import (
 	"context"
-	"fmt"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/require"
@@ -98,31 +97,44 @@ func TestUserCreateAndDelete(t *testing.T) {
 	})
 }
 
-// key:QV6GZORZI54F4A3NGQRKH76K3YBPT6ME
-// url:otpauth://totp/Unibee:jack.fu@wowow.io?algorithm=SHA1&digits=6&issuer=Unibee&period=30&secret=QV6GZORZI54F4A3NGQRKH76K3YBPT6ME
 func TestTotp(t *testing.T) {
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      "Unibee",           // Application Name
-		AccountName: "jack.fu@wowow.io", // Account
+		Issuer:      "example.test",
+		AccountName: "customer@example.test",
 	})
 	if err != nil {
-		fmt.Printf("error:%s\n", err.Error())
-		return
+		t.Fatal("could not generate test TOTP key")
 	}
-	fmt.Printf("key:%s\n", key.Secret())
-	fmt.Printf("url:%s\n", key.URL())
+	if key.Secret() == "" || key.URL() == "" {
+		t.Fatal("expected a generated TOTP key and enrollment URL")
+	}
 }
 
 func TestTotpCode(t *testing.T) {
-	validateResult, err := totp.ValidateCustom("029844", "QV6GZORZI54F4A3NGQRKH76K3YBPT6ME", time.Now(), totp.ValidateOpts{
+	key, err := totp.Generate(totp.GenerateOpts{
+		Issuer:      "example.test",
+		AccountName: "customer@example.test",
+	})
+	if err != nil {
+		t.Fatal("could not generate test TOTP key")
+	}
+	opts := totp.ValidateOpts{
 		Period:    30,
 		Skew:      1,
 		Digits:    otp.DigitsSix,
 		Algorithm: otp.AlgorithmSHA1,
-	})
-	if err != nil {
-		fmt.Printf("error:%s\n", err.Error())
-		return
 	}
-	fmt.Println(validateResult)
+	timestamp := time.Unix(1700000000, 0)
+	code, err := totp.GenerateCodeCustom(key.Secret(), timestamp, opts)
+	if err != nil {
+		t.Fatal("could not generate test TOTP code")
+	}
+	valid, err := totp.ValidateCustom(code, key.Secret(), timestamp, opts)
+	if err != nil || !valid {
+		t.Fatal("expected generated TOTP code to validate")
+	}
+	valid, err = totp.ValidateCustom("invalid", key.Secret(), timestamp, opts)
+	if err == nil && valid {
+		t.Fatal("expected invalid TOTP code to be rejected")
+	}
 }

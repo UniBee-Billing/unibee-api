@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"github.com/google/uuid"
+	"os"
 	defaultAlipayClient "unibee/internal/logic/gateway/api/alipay/api"
 	"unibee/internal/logic/gateway/api/alipay/api/model"
 	"unibee/internal/logic/gateway/api/alipay/api/request/pay"
@@ -10,10 +11,19 @@ import (
 )
 
 func main() {
+	if os.Getenv("UNIBEE_GATEWAY_INTEGRATION_TESTS") != "1" {
+		fmt.Fprintln(os.Stderr, "Set UNIBEE_GATEWAY_INTEGRATION_TESTS=1 to run the live gateway example")
+		return
+	}
 	const alipayGatewayUrl = "https://open-de-global.alipay.com"
-	const alipayClientId = "SANDBOX_5YES442ZS5S203863"
-	const alipayMerchantPrivateKey = "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCAE/NHRmtje56HLcgppwljqiLO5Kkh6lkXDOn4qqiZkSQap/u+EpROjV7M0EXMVwwVF59ZDevKCh+2nEEOup3gDJh25+2vs9JPZhv6/VqS6pw5NVXIrlhXWnm+AZ6zzZNiONT/lXSjpsxT35JvHvvRUGqXG6fHUTzeAY6lzg4vhP4qIw8d1UdbJnpthokwC6RMvHOfi6gYeUw8zoVzUTaM4LRp7UP0WYSYViWJb+bk5n99Ow5/ruZbSNvTJ4l5+3Q2GlBsjLdAftpXhBfrd2lMJF2znvkmWAFalD49d+Hd9Ia+6U8LsUuZdZjKcPO4GJ4pF1oFnrW3LE9h2AyxISMTAgMBAAECggEAXhjKMoJdIYDQDnanSVrMPingWuqKDD3VaGb3etc++Vw2D1N9U77osPGSRZ16uk71tIVfcBkXM5/OfuY7seuPU+1NEocBDIZrrCPTyMncgnXVgv5ZYRAeHUd+jAc6ptURRCeG7aPLRvSjx7dJKVS1I6oWNaB+2qQnuN+iAtTpfST5wCVke0y7s9tl3mZqp8EkHV2yXJqIYpKiUOYCuSMr99ARCLGmeRAD5w5cpTHeZoMzdLxoITFNvout/a4Is1NNGzIjMWQD9WOrhmE15cMukOW6jFKXkrQDI9cnUifkS/zmPFLrnHd4Zqo9SoGQIxEYZLQ1U12NbRtV1Ss9vZijOQKBgQD+l9uqUqT+fw11Mp9xaDgZzxt1rcd488qQtNZjbD0eoA2a1tn2g7YZeIA+Y9lPAXv99q7b6yFeeecJ/cOKOgD8wIjDigjPnL2wi9ZBVp1ZUXJSAQXaYZFgkiyOApoHdB62jdnuecP4G5dLs4+MSO/pciGk6/eoIhWrDJTdO3vH9wKBgQCAySBkNeK2SZ+2jtv259x+xmrR+7b2FSAal9wKclytoZHtUYlZ5hsURgkbBoZMpH5VJBoaveOOsocoKpOjn4LbYY9eTSCQN9yzF4JS5PXFoNmjQ6P2Ndcorogi2pPkyCj3nrwa+zc9zFzUzYOrlPyswEr+mNTtgfyBNRhhTOVOxQKBgQCoQVQ7TEMernkGa15UZLwu0mEjdKXPmc7Vs628J1x9UOms2zFRadp/GtQmZ3bGcASx4sXNMafr+ERopf0E7TCZ2eSI1kDcdIook0IWDFgRH3KeH27u1Gxvlis77xw8sNFbdIQCxxZsck+bCCBmZg2oCnWRuSEDTQNk9/up+hXkIQKBgG7QoZaY52ODJnKnqo5iJFDR2sikl2JX+y/my+gRT7338OEL7+vzHAnt2ZfvnVAFms8YKX4pNs1qwPHG8RMyBh9Pa1Xxd7ug1b8k03cQnIpZRew+H6+T1Hek9m9HNUr/EIFBjQqKb5Y1awuRa2MQ5/qd2+oHB/D2kJd9YGUZDZchAoGBAO4IaKpc/iiqNV8ZZuSVnZT4HMoyszJ0q86wmKcITgc5qhYbbgzXCChPWnKSLqBTeWrqmXKJkqhMT9TunDu0Xvu2OPg0xzOWl7GjGBKNRXElqgEHilGK99no/5cK/Vww1nC9x9hwpJDgSdTkvi6mTv89M2SbErJdBydXOHswGEKZ"
-	const alipayAlipayPublicKey = "MIIBIjANBgkqhkiG9...8CFHkHpYsHcwIDAQAB"
+	alipayClientId := os.Getenv("UNIBEE_TEST_ALIPAY_CLIENT_ID")
+	alipayMerchantPrivateKey := os.Getenv("UNIBEE_TEST_ALIPAY_PRIVATE_KEY")
+	alipayAlipayPublicKey := os.Getenv("UNIBEE_TEST_ALIPAY_PUBLIC_KEY")
+
+	if alipayClientId == "" || alipayMerchantPrivateKey == "" || alipayAlipayPublicKey == "" {
+		fmt.Fprintln(os.Stderr, "Set UNIBEE_TEST_ALIPAY_CLIENT_ID, UNIBEE_TEST_ALIPAY_PRIVATE_KEY and UNIBEE_TEST_ALIPAY_PUBLIC_KEY")
+		return
+	}
 
 	client := defaultAlipayClient.NewDefaultAlipayClient(
 		alipayGatewayUrl,
