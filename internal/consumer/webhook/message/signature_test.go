@@ -7,7 +7,7 @@ import (
 
 func TestSignature(t *testing.T) {
 	body := "ddddd"
-	secret := "***REMOVED***"
+	secret := "test-webhook-secret"
 	sign, arg := SignHMACWebhook(body, secret)
 	t.Run("test hmac signature", func(t *testing.T) {
 		require.Equal(t, "hmac", arg)

@@ -9,20 +9,21 @@ import (
 )
 
 func TestForCreateNewUnitPay(t *testing.T) {
+	apiKey := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_PUBLIC_KEY")
+	apiSecret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_SECRET")
 	unitpay := &UnitPay{}
 	_, _, _ = unitpay.GatewayTest(context.Background(), &_interface.GatewayTestReq{
-		Key:                 "443597",
-		Secret:              "***REMOVED***",
+		Key:                 apiKey,
+		Secret:              apiSecret,
 		SubGateway:          "",
 		GatewayPaymentTypes: nil,
-	}) // indigo staging test key
+	})
 }
 
 func TestForGetUnitPay(t *testing.T) {
 	ctx := context.Background()
 	//publickey := "423641-fae73"
-	//secret := "***REMOVED***"
-	secret := "***REMOVED***"
+	secret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_SECRET")
 	urlPath := "/api?method=getPayment"
 	param := map[string]interface{}{}
 	param["paymentId"] = 44359757316
@@ -36,8 +37,7 @@ func TestForGetUnitPay(t *testing.T) {
 func TestForGetUnitPayForProd(t *testing.T) {
 	ctx := context.Background()
 	//publickey := "423641-fae73"
-	//secret := "***REMOVED***"
-	secret := "***REMOVED***"
+	secret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_PROD_SECRET")
 	urlPath := "/api?method=getPayment"
 	param := map[string]interface{}{}
 	param["paymentId"] = 2183488712
@@ -50,7 +50,7 @@ func TestForGetUnitPayForProd(t *testing.T) {
 
 func TestForCreateRefundUnitPay(t *testing.T) {
 	ctx := context.Background()
-	secret := "***REMOVED***"
+	secret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_SECRET")
 	urlPath := "/api?method=refundPayment"
 	param := map[string]interface{}{}
 	param["paymentId"] = "383117770"
@@ -64,7 +64,7 @@ func TestForCreateRefundUnitPay(t *testing.T) {
 
 func TestForRefundDetailUnitPay(t *testing.T) {
 	ctx := context.Background()
-	secret := "***REMOVED***"
+	secret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_SECRET")
 	urlPath := "/api?method=getPayment"
 	param := map[string]interface{}{}
 	param["paymentId"] = "12358132134"
@@ -77,7 +77,7 @@ func TestForRefundDetailUnitPay(t *testing.T) {
 
 func TestForGetSubscriptionUnitPay(t *testing.T) {
 	ctx := context.Background()
-	secret := "***REMOVED***"
+	secret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_SECRET")
 	urlPath := "/api?method=getSubscription"
 	param := map[string]interface{}{}
 	param["subscriptionId"] = "1"
@@ -90,7 +90,7 @@ func TestForGetSubscriptionUnitPay(t *testing.T) {
 
 func TestForGetSubscriptionListUnitPay(t *testing.T) {
 	ctx := context.Background()
-	secret := "***REMOVED***"
+	secret := gatewayTestEnv(t, "UNIBEE_TEST_UNITPAY_SECRET")
 	urlPath := "/api?method=listSubscriptions"
 	param := map[string]interface{}{}
 	param["projectId"] = "443597"

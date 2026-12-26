@@ -11,6 +11,8 @@ import (
 )
 
 func TestForGetCurrencyProviderList(t *testing.T) {
+	gatewayTestEnv(t, "CHANGELLY_FIAT_API_KEY")
+	gatewayTestEnv(t, "CHANGELLY_FIAT_PRIVATE_KEY")
 	ctx := context.Background()
 	changelly := Changelly{}
 	trans, err := changelly.GatewayCryptoFiatTrans(ctx, &gateway_bean.GatewayCryptoFromCurrencyAmountDetailReq{

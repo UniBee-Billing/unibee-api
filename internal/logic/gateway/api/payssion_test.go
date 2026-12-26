@@ -10,20 +10,24 @@ import (
 )
 
 func TestForPayssion(t *testing.T) {
+	apiKey := gatewayTestEnv(t, "UNIBEE_TEST_PAYSSION_API_KEY")
+	apiSecret := gatewayTestEnv(t, "UNIBEE_TEST_PAYSSION_API_SECRET")
 	pay := &Payssion{}
 	_, _, _ = pay.GatewayTest(context.Background(), &_interface.GatewayTestReq{
-		Key:                 "sandbox_6340c0569ae5339c",
-		Secret:              "***REMOVED***",
+		Key:                 apiKey,
+		Secret:              apiSecret,
 		SubGateway:          "",
 		GatewayPaymentTypes: nil,
 	})
 }
 
 func TestForPayssionGetPaymentDetail(t *testing.T) {
+	apiKey := gatewayTestEnv(t, "UNIBEE_TEST_PAYSSION_API_KEY")
+	apiSecret := gatewayTestEnv(t, "UNIBEE_TEST_PAYSSION_API_SECRET")
 	pay := &Payssion{}
 	res, err := pay.GatewayPaymentDetail(context.Background(), &entity.MerchantGateway{
-		GatewayKey:    "sandbox_6340c0569ae5339c",
-		GatewaySecret: "***REMOVED***",
+		GatewayKey:    apiKey,
+		GatewaySecret: apiSecret,
 	}, "T120926320315372", &entity.Payment{
 		PaymentId: "pay20250120lYdJKhnvfoBi7W9",
 	})

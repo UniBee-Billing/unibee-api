@@ -48,11 +48,15 @@ func (c Changelly) GatewayInfo(ctx context.Context) *_interface.GatewayInfo {
 }
 
 func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bean.GatewayCryptoFromCurrencyAmountDetailReq) (to *gateway_bean.GatewayCryptoToCurrencyAmountDetailRes, err error) {
+	apiKey, privateKey, err := changellyFiatCredentials()
+	if err != nil {
+		return nil, err
+	}
 	from.CountryCode = "FR" // not all countryCode contain data
 	urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USDT20&amountFrom=100&country=" + from.CountryCode
 	//urlPath := "/v1/offers?currencyFrom=" + from.Currency + "&currencyTo=USD&amountFrom=100&country=" + from.CountryCode
 	param := map[string]interface{}{}
-	responseJson, err := SendChangellyFiatRequest(ctx, "105ee736f1d01918ffd7c794ebc4b6e94169454e10fbcf094a347f0a370c7f08", "***REMOVED***", "GET", urlPath, param)
+	responseJson, err := SendChangellyFiatRequest(ctx, apiKey, privateKey, "GET", urlPath, param)
 	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", urlPath, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
 	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
