@@ -62,16 +62,16 @@ func SessionTransfer(ctx context.Context, session string) (*entity.MerchantMembe
 
 func PasswordLogin(ctx context.Context, email string, password string, totpCode string, clientIdentify string) (one *entity.MerchantMember, token string) {
 	one = query.GetMerchantMemberByEmail(ctx, email)
-	utility.Assert(one != nil, "Email Not Found")
-	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s LoginWithPassword:%s", email, password))
+	assertMemberCanLogin(one)
+	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s LoginWithPassword", email))
 	utility.Assert(utility.ComparePasswords(one.Password, password), "Login Failed, Password Not Match")
-	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s PasswordVerifySuccess:%s", email, password))
+	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s PasswordVerifySuccess", email))
 
 	// totp validator
 	if one.TotpValidatorType > 0 && len(one.TotpValidatorSecret) > 0 && !totp.IsClientIdentityValid(ctx, one.Email, clientIdentify) {
 		// need totp validate, not needed for every login
 		utility.Assert(len(totpCode) > 0, "2FA Code Needed")
-		utility.Assert(totp.ValidateMerchantMemberTotp(ctx, one.TotpValidatorType, one.Email, one.TotpValidatorSecret, totpCode, clientIdentify), "Invalid 2FA Code")
+		utility.Assert(totp.ValidateMerchantMemberTotp(ctx, one, totpCode, clientIdentify), "Invalid 2FA Code")
 	}
 
 	token, err := jwt.CreateMemberPortalToken(ctx, jwt.TOKENTYPEMERCHANTMember, one.MerchantId, one.Id, one.Email)
@@ -87,7 +87,6 @@ func PasswordLogin(ctx context.Context, email string, password string, totpCode 
 		InvoiceId:      "",
 		PlanId:         0,
 		DiscountCode:   "",
-		Data:           utility.Base64EncodeToString(password),
 	}, err)
 	return one, token
 }
@@ -108,10 +107,9 @@ func ChangeMerchantMemberPasswordWithOutOldVerify(ctx context.Context, email str
 		InvoiceId:      "",
 		PlanId:         0,
 		DiscountCode:   "",
-		Data:           utility.Base64EncodeToString(newPassword),
 	}, err)
 	utility.AssertError(err, "server error")
-	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s ChangeMerchantMemberPasswordWithOutOldVerify:%s", email, newPassword))
+	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s ChangeMerchantMemberPasswordWithOutOldVerify", email))
 }
 
 func ChangeMerchantMemberPassword(ctx context.Context, email string, oldPassword string, newPassword string) {
@@ -131,10 +129,9 @@ func ChangeMerchantMemberPassword(ctx context.Context, email string, oldPassword
 		InvoiceId:      "",
 		PlanId:         0,
 		DiscountCode:   "",
-		Data:           utility.Base64EncodeToString(newPassword),
 	}, err)
 	utility.AssertError(err, "server error")
-	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s ChangeMerchantMemberPassword:%s", email, newPassword))
+	g.Log().Infof(ctx, fmt.Sprintf("MemberAuth_Email:%s ChangeMerchantMemberPassword", email))
 }
 
 func UpdateMemberRole(ctx context.Context, merchantId uint64, memberId uint64, roleIds []uint64) error {
@@ -270,8 +267,7 @@ func AddMerchantMember(ctx context.Context, merchantId uint64, email string, fir
 
 func FrozenMember(ctx context.Context, memberId uint64) {
 	one := query.GetMerchantMemberById(ctx, memberId)
-	utility.Assert(one != nil, "Member Not Found")
-	utility.Assert(one.Status != 2, "Member Already Suspended")
+	assertMemberCanBeSuspended(one)
 	_, err := dao.MerchantMember.Ctx(ctx).Data(g.Map{
 		dao.MerchantMember.Columns().Status:    2,
 		dao.MerchantMember.Columns().GmtModify: gtime.Now(),
@@ -425,4 +421,15 @@ func ClearMemberAuthJsProvider(ctx context.Context, memberId uint64, Provider st
 		}, err)
 	}
 
+}
+
+func assertMemberCanBeSuspended(one *entity.MerchantMember) {
+	utility.Assert(one != nil, "Member Not Found")
+	utility.Assert(one.Role != "Owner", "Cannot suspend owner account")
+	utility.Assert(one.Status != 2, "Member Already Suspended")
+}
+
+func assertMemberCanLogin(one *entity.MerchantMember) {
+	utility.Assert(one != nil, "Email Not Found")
+	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 }

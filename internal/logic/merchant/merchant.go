@@ -2,6 +2,7 @@ package merchant
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/frame/g"
@@ -42,28 +43,63 @@ func GetMerchantByOpenApiKeyFromCache(ctx context.Context, openApiKey string) *e
 	return nil
 }
 
+const openApiKeyGraceCacheTTL = 24 * 3600
+
+// Prevent cache refreshes from extending the grace period of a rotated key.
+const refreshLegacyAPIKeyScript = `
+if redis.call('EXISTS', KEYS[2]) == 0 then
+ return redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])
+end
+return 0`
+const markLegacyAPIKeyRotatedScript = `
+redis.call('SET', KEYS[2], '1', 'EX', ARGV[2] * 2)
+return redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2])`
+
+func legacyAPIKeyCacheKeys(apiKey string) []string {
+	key := GetOpenApiKeyRedisKey(apiKey)
+	return []string{key, "{" + key + "}#rotated"}
+}
 func PutOpenApiKeyToCache(ctx context.Context, openApiKey string, merchantId uint64) bool {
-	err := g.Redis().SetEX(ctx, GetOpenApiKeyRedisKey(openApiKey), merchantId, 24*3600)
-	if err != nil {
-		return false
+	if openApiKey == "" {
+		return true
 	}
-	return true
+	_, err := g.Redis().Eval(ctx, refreshLegacyAPIKeyScript, 2, legacyAPIKeyCacheKeys(openApiKey), []interface{}{merchantId, openApiKeyGraceCacheTTL})
+	return err == nil
+}
+func markOpenApiKeyRotated(ctx context.Context, oldKey string, merchantId uint64) error {
+	if oldKey == "" {
+		return nil
+	}
+	_, err := g.Redis().Eval(ctx, markLegacyAPIKeyRotatedScript, 2, legacyAPIKeyCacheKeys(oldKey), []interface{}{merchantId, openApiKeyGraceCacheTTL})
+	return err
+}
+func rotateDefaultAPIKey(ctx context.Context, merchantId uint64, newKey string) (oldKey string, err error) {
+	err = dao.Merchant.Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		cols := dao.Merchant.Columns()
+		var row *entity.Merchant
+		if err := dao.Merchant.Ctx(ctx).TX(tx).Fields(cols.Id, cols.ApiKey).Where(cols.Id, merchantId).LockUpdate().Scan(&row); err != nil {
+			return err
+		}
+		if row == nil {
+			return errors.New("Merchant Not Found")
+		}
+		oldKey = row.ApiKey
+		if _, err := dao.Merchant.Ctx(ctx).TX(tx).Data(g.Map{cols.ApiKey: newKey, cols.GmtModify: gtime.Now()}).Where(cols.Id, merchantId).Update(); err != nil {
+			return err
+		}
+		return markOpenApiKeyRotated(ctx, oldKey, merchantId)
+	})
+	return
 }
 
 func NewOpenApiKey(ctx context.Context, merchantId uint64) string {
-	one := query.GetMerchantById(ctx, merchantId)
-	utility.Assert(one != nil, "Merchant Not Found")
-	oldApikey := one.ApiKey
-	utility.Assert(PutOpenApiKeyToCache(ctx, oldApikey, merchantId), "Server Error")
 	apiKey := GenerateMerchantAPIKey()
-	_, err := dao.Merchant.Ctx(ctx).Data(g.Map{
-		dao.Merchant.Columns().ApiKey:    apiKey,
-		dao.Merchant.Columns().GmtModify: gtime.Now(),
-	}).Where(dao.Merchant.Columns().Id, merchantId).Update()
+	oldApikey, err := rotateDefaultAPIKey(ctx, merchantId, apiKey)
+	logTarget, logContent := operation_log.APIKeyRotationLogFields(oldApikey, apiKey)
 	operation_log.AppendOptLog(ctx, &operation_log.OptLogRequest{
 		MerchantId:     merchantId,
-		Target:         fmt.Sprintf("ApiKey(%v)", one.ApiKey),
-		Content:        fmt.Sprintf("NewApiKey(%v)", apiKey),
+		Target:         logTarget,
+		Content:        logContent,
 		UserId:         0,
 		SubscriptionId: "",
 		InvoiceId:      "",

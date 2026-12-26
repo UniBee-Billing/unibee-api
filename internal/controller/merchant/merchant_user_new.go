@@ -28,5 +28,5 @@ func (c *ControllerUser) New(ctx context.Context, req *user.NewReq) (res *user.N
 		Language:       req.Language,
 		MerchantId:     _interface.GetMerchantId(ctx),
 	})
-	return &user.NewRes{User: bean.SimplifyUserAccount(one)}, nil
+	return &user.NewRes{User: bean.SimplifyUserAccountWithContext(ctx, one)}, nil
 }

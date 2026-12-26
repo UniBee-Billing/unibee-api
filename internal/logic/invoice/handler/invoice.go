@@ -208,6 +208,12 @@ func UpdateInvoiceFromPayment(ctx context.Context, payment *entity.Payment) (*en
 	if len(payment.PaymentId) == 0 {
 		return nil, errors.New("paymentId is empty")
 	}
+	if payment.Status == consts.PaymentSuccess {
+		if err := EnsurePaymentGatewayMerchant(ctx, payment); err != nil {
+			return nil, err
+		}
+	}
+
 	one := query.GetInvoiceByPaymentId(ctx, payment.PaymentId)
 	if one == nil && payment.Status == consts.PaymentSuccess {
 		// improve, switch invoice to success payment

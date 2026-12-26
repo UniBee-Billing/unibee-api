@@ -9,6 +9,9 @@ import (
 )
 
 func (c *ControllerSubscription) OnetimeAddonPurchaseList(ctx context.Context, req *subscription.OnetimeAddonPurchaseListReq) (res *subscription.OnetimeAddonPurchaseListRes, err error) {
+	if req.UserId > 0 {
+		requireMerchantUser(ctx, req.UserId)
+	}
 	return &subscription.OnetimeAddonPurchaseListRes{SubscriptionOnetimeAddons: onetime.SubscriptionOnetimeAddonPurchaseList(ctx, &onetime.SubscriptionOnetimeAddonPurchaseListInternalReq{
 		MerchantId: _interface.GetMerchantId(ctx),
 		UserId:     req.UserId,

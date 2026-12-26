@@ -8,6 +8,7 @@ import (
 )
 
 func (c *ControllerInvoice) Refund(ctx context.Context, req *invoice.RefundReq) (res *invoice.RefundRes, err error) {
+	requireMerchantInvoice(ctx, req.InvoiceId)
 	refund, err := service.CreateInvoiceRefund(ctx, req)
 	if err != nil {
 		return nil, err

@@ -158,6 +158,8 @@ func SubscriptionCreatePreview(ctx context.Context, req *CreatePreviewInternalRe
 	if req.UserId > 0 || req.IsSubmit {
 		user = query.GetUserAccountById(ctx, req.UserId)
 		utility.Assert(user != nil, "user not found")
+		// Require the resolved user to belong to the request merchant.
+		utility.Assert(user.MerchantId == req.MerchantId, "user not found")
 	}
 	var gatewayId uint64 = 0
 	if req.GatewayId != nil {

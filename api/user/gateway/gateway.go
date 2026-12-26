@@ -10,5 +10,5 @@ type ListReq struct {
 	Archive *bool `json:"archive" dc:"Filter archive gateway or not, default all"`
 }
 type ListRes struct {
-	Gateways []*detail.Gateway `json:"gateways"`
+	Gateways []*detail.UserGateway `json:"gateways"`
 }

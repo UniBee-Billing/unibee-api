@@ -27,7 +27,7 @@ func ConvertToCreditAccountDetail(ctx context.Context, one *entity.CreditAccount
 	currencyAmount, exchangeRate := bean.ConvertCreditAmountToCurrency(ctx, one.MerchantId, one.Type, one.Currency, one.Amount)
 	return &CreditAccountDetail{
 		Id:                   one.Id,
-		User:                 bean.SimplifyUserAccount(query.GetUserAccountById(ctx, one.UserId)),
+		User:                 bean.SimplifyUserAccountWithContext(ctx, query.GetUserAccountById(ctx, one.UserId)),
 		Type:                 one.Type,
 		Currency:             one.Currency,
 		Amount:               one.Amount,
@@ -93,7 +93,7 @@ func ConvertToCreditTransactionDetail(ctx context.Context, one *entity.CreditTra
 	}
 	return &CreditTransactionDetail{
 		Id:                  one.Id,
-		User:                bean.SimplifyUserAccount(query.GetUserAccountById(ctx, one.UserId)),
+		User:                bean.SimplifyUserAccountWithContext(ctx, query.GetUserAccountById(ctx, one.UserId)),
 		CreditAccount:       creditAccount,
 		Currency:            one.Currency,
 		TransactionId:       one.TransactionId,

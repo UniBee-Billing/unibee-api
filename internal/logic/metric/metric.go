@@ -113,7 +113,7 @@ func EditMerchantMetric(ctx context.Context, merchantId uint64, metricId uint64,
 	utility.Assert(merchantId > 0, "invalid merchantId")
 	utility.Assert(metricId > 0, "invalid metricId")
 	one := query.GetMerchantMetric(ctx, metricId)
-	utility.Assert(one != nil, "metric not found")
+	assertMetricMerchant(one, merchantId)
 	_, err := dao.MerchantMetric.Ctx(ctx).Data(g.Map{
 		dao.MerchantMetric.Columns().MetricName:        name,
 		dao.MerchantMetric.Columns().Type:              metricType,
@@ -151,7 +151,7 @@ func DeleteMerchantMetric(ctx context.Context, merchantId uint64, metricId uint6
 	utility.Assert(merchantId > 0, "invalid merchantId")
 	utility.Assert(metricId > 0, "invalid metricId")
 	one := query.GetMerchantMetric(ctx, metricId)
-	utility.Assert(one != nil, "endpoint not found")
+	assertMetricMerchant(one, merchantId)
 	_, err := dao.MerchantMetric.Ctx(ctx).Data(g.Map{
 		dao.MerchantMetric.Columns().IsDeleted: gtime.Now().Timestamp(),
 		dao.MerchantMetric.Columns().GmtModify: gtime.Now(),
@@ -174,4 +174,8 @@ func HardDeleteMerchantMetric(ctx context.Context, merchantId uint64, metricId u
 	utility.Assert(metricId > 0, "invalid metricId")
 	_, err := dao.MerchantMetric.Ctx(ctx).Where(dao.MerchantMetric.Columns().Id, metricId).Delete()
 	return err
+}
+
+func assertMetricMerchant(one *entity.MerchantMetric, merchantId uint64) {
+	utility.Assert(one != nil && one.MerchantId == merchantId, "metric not found")
 }

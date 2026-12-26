@@ -12,6 +12,7 @@ import (
 	"unibee/internal/cmd/config"
 	"unibee/internal/logic/merchant_config"
 	"unibee/internal/logic/merchant_config/update"
+	entity "unibee/internal/model/entity/default"
 	"unibee/utility"
 )
 
@@ -59,35 +60,33 @@ func GetMerchantMemberTotpSecret(ctx context.Context, totpType int, email string
 	} else {
 		return "", "", errors.New("2FA type not supported")
 	}
-	g.Log().Infof(ctx, "GetMerchantMemberTotpSecret totpType:%d email:%s secret:%s url:%s", totpType, email, secret, url)
+	g.Log().Debugf(ctx, "2FA enrollment secret generated for type %d", totpType)
 	return secret, url, nil
 }
 
-func ValidateMerchantMemberTotp(ctx context.Context, totpType int, email string, secret string, code string, clientIdentity string) (result bool) {
-	if len(secret) < 0 || len(code) < 0 {
+func ValidateMerchantMemberTotp(ctx context.Context, member *entity.MerchantMember, code, clientIdentity string) bool {
+	utility.Assert(member != nil && member.Id > 0, "member not found")
+	enforceMerchantMemberTotpLimit(ctx, member, false)
+	valid := validateTotpCode(member.TotpValidatorType, member.TotpValidatorSecret, code)
+	enforceMerchantMemberTotpLimit(ctx, member, !valid)
+	if valid {
+		SaveClientIdentity(ctx, member.Email, clientIdentity)
+	}
+	return valid
+}
+func ValidateMerchantMemberTotpEnrollment(ctx context.Context, totpType int, email, secret, code string) bool {
+	return validateTotpCode(totpType, secret, code)
+}
+func validateTotpCode(totpType int, secret, code string) bool {
+	if secret == "" || code == "" {
 		return false
 	}
 	if !config.GetConfigInstance().IsProd() && code == "666666" {
-		g.Log().Infof(ctx, "ValidateMerchantMemberTotp totpType:%d email:%s secret:%s with magic code:%s", totpType, email, secret, code)
-		SaveClientIdentity(ctx, email, clientIdentity)
 		return true
 	}
-	if totpType > 0 {
-		validateResult, err := totp.ValidateCustom(code, secret, time.Now(), totp.ValidateOpts{
-			Period:    30,
-			Skew:      1,
-			Digits:    otp.DigitsSix,
-			Algorithm: otp.AlgorithmSHA1,
-		})
-		utility.AssertError(err, "Validate2FA")
-		result = validateResult
-	} else {
-		utility.Assert(false, "2FA type not supported")
+	if totpType != TotpTypeGeneral {
+		return false
 	}
-	g.Log().Infof(ctx, "ValidateMerchantMemberTotp totpType:%d email:%s secret:%s code:%s", totpType, email, secret, code)
-	if result {
-		SaveClientIdentity(ctx, email, clientIdentity)
-	}
-
-	return result
+	valid, err := totp.ValidateCustom(code, secret, time.Now(), totp.ValidateOpts{Period: 30, Skew: 1, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1})
+	return err == nil && valid
 }

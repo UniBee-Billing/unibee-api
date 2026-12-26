@@ -12,6 +12,8 @@ import (
 )
 
 func (c *ControllerAuth) TokenGenerator(ctx context.Context, req *auth.TokenGeneratorReq) (res *auth.TokenGeneratorRes, err error) {
+	// Token issuance is an administrative operation, including in development.
+	assertSystemAdmin(ctx)
 	if len(req.Env) == 0 {
 		req.Env = config.GetConfigInstance().Env
 	}

@@ -8,5 +8,6 @@ import (
 )
 
 func (c *ControllerInvoice) BulkChannelSync(ctx context.Context, req *invoice.BulkChannelSyncReq) (res *invoice.BulkChannelSyncRes, err error) {
+	assertSystemAdmin(ctx)
 	return nil, gerror.NewCode(gcode.CodeNotImplemented)
 }

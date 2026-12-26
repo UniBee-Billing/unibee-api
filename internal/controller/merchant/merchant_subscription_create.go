@@ -9,7 +9,6 @@ import (
 	"unibee/internal/consts"
 	dao "unibee/internal/dao/default"
 	_interface "unibee/internal/interface/context"
-	"unibee/internal/logic/jwt"
 	"unibee/internal/logic/operation_log"
 	"unibee/internal/logic/subscription/service"
 	detail2 "unibee/internal/logic/subscription/service/detail"
@@ -25,6 +24,8 @@ func (c *ControllerSubscription) Create(ctx context.Context, req *subscription.C
 	if req.UserId > 0 {
 		user := query.GetUserAccountById(ctx, req.UserId)
 		utility.Assert(user != nil, "user not found")
+		// Require the user to belong to the current merchant.
+		utility.Assert(user.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 		if len(req.Email) > 0 {
 			utility.Assert(user.Email == req.Email, "invalid email, not match")
 		} else if req.User != nil {
@@ -128,10 +129,8 @@ func (c *ControllerSubscription) Create(ctx context.Context, req *subscription.C
 			}
 		}
 	}
-	token, err = jwt.CreatePortalToken(jwt.TOKENTYPEUSER, createRes.User.MerchantId, createRes.User.Id, createRes.User.Email, createRes.User.Language)
-	// longer checkout token then 86400=1day
-	utility.Assert(jwt.PutAuthTokenToCacheWithExpire(ctx, token, fmt.Sprintf("User#%d", createRes.User.Id), 86400), "Cache Error")
-	jwt.AppendRequestCookieWithToken(ctx, token)
+	token = issueUserPortalToken(ctx, createRes.User)
+
 	return &subscription.CreateRes{
 		OtherPendingCryptoSubscription: pendingCryptoSub,
 		Subscription:                   createRes.Subscription,

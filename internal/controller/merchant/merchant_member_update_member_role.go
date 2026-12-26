@@ -9,6 +9,7 @@ import (
 )
 
 func (c *ControllerMember) UpdateMemberRole(ctx context.Context, req *member.UpdateMemberRoleReq) (res *member.UpdateMemberRoleRes, err error) {
+	requireMerchantOwner(ctx)
 	err = member2.UpdateMemberRole(ctx, _interface.GetMerchantId(ctx), req.MemberId, req.RoleIds)
 	if err != nil {
 		return nil, err

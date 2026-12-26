@@ -43,7 +43,7 @@ func NewUserSession(ctx context.Context, merchantId uint64, userId uint64, retur
 	one := query.GetUserAccountById(ctx, userId)
 	utility.Assert(merchantInfo != nil, "merchant not found")
 	utility.AssertError(err, "Server Error")
-	utility.Assert(one != nil, "Server Error")
+	utility.Assert(one != nil && one.MerchantId == merchantId, "user not found")
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	// create user session
 	ss := utility.GenerateRandomAlphanumeric(40)

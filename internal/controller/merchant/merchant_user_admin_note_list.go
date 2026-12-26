@@ -11,6 +11,7 @@ import (
 )
 
 func (c *ControllerUser) AdminNoteList(ctx context.Context, req *user.AdminNoteListReq) (res *user.AdminNoteListRes, err error) {
+	requireMerchantUser(ctx, req.UserId)
 	var mainList []*entity.UserAdminNote
 	if req.Count <= 0 {
 		req.Count = 20

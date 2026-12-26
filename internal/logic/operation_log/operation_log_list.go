@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/gogf/gf/v2/frame/g"
 	"strconv"
+	"unibee/api/bean"
 	"unibee/api/bean/detail"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
@@ -152,14 +153,14 @@ func convertOperationLogToDetail(ctx context.Context, one *entity.MerchantOperat
 		OptAccount:     optAccount,
 		OptAccountId:   one.OptAccountId,
 		OptAccountType: one.OptAccountType,
-		OptTarget:      one.OptTarget,
-		OptContent:     one.OptContent,
+		OptTarget:      redactAPIKeyLogField(one.OptTarget, optTargetAPIKey),
+		OptContent:     redactAPIKeyLogField(one.OptContent, optContentRotateAPIKey),
 		CreateTime:     one.CreateTime,
 		SubscriptionId: one.SubscriptionId,
 		UserId:         one.UserId,
 		InvoiceId:      one.InvoiceId,
 		PlanId:         one.PlanId,
 		DiscountCode:   one.DiscountCode,
-		Member:         detail.ConvertMemberToDetail(ctx, query.GetMerchantMemberById(ctx, one.MemberId)),
+		Member:         bean.SimplifyMerchantMember(query.GetMerchantMemberById(ctx, one.MemberId)),
 	}
 }

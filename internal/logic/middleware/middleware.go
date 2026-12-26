@@ -50,6 +50,10 @@ func (s *SMiddleware) CORS(r *ghttp.Request) {
 	g.Log().Debugf(r.Context(), "CORS Control: HTTP Header Origin:%s", r.GetHeader("Origin"))
 	g.Log().Debugf(r.Context(), "CORS Control: HTTP Header Referer:%s", r.GetHeader("Referer"))
 	g.Log().Debugf(r.Context(), "CORS Control: HTTP Header User-Agent:%s", r.GetHeader("User-Agent"))
+	if applyConfiguredCORS(r) {
+		r.Middleware.Next()
+		return
+	}
 	r.Response.CORSDefault()
 	r.Middleware.Next()
 }
@@ -102,10 +106,10 @@ func (s *SMiddleware) ResponseHandler(r *ghttp.Request) {
 	if len(customCtx.UserAgent) > 0 && strings.Contains(customCtx.UserAgent, "OpenAPI") {
 		customCtx.IsOpenApiCall = true
 	}
-	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s][%s] IsOpenApi:%v Token:%s Body:%s", customCtx.ClientIdentity, customCtx.RequestId, customCtx.Language, r.Method, r.GetUrl(), customCtx.IsOpenApiCall, customCtx.TokenString, r.GetBodyString()))
+	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s][%s] IsOpenApi:%v TokenPresent:%t Body:%s", customCtx.ClientIdentity, customCtx.RequestId, customCtx.Language, r.Method, r.GetUrl(), customCtx.IsOpenApiCall, customCtx.TokenString != "", sanitizeRequestBodyForLog(r.GetBodyString())))
 
 	utility.Try(r.Middleware.Next, func(err interface{}) {
-		g.Log().Errorf(r.Context(), "[Request][%s][%s][%s][%s] Global_Exception Panic Body:%s Error:%v", customCtx.ClientIdentity, customCtx.RequestId, r.Method, r.GetUrl(), r.GetBodyString(), err)
+		g.Log().Errorf(r.Context(), "[Request][%s][%s][%s][%s] Global_Exception Panic Body:%s Error:%v", customCtx.ClientIdentity, customCtx.RequestId, r.Method, r.GetUrl(), sanitizeRequestBodyForLog(r.GetBodyString()), err)
 		return
 	})
 	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s] MerchantId:%d", customCtx.ClientIdentity, customCtx.RequestId, r.Method, r.GetUrl(), customCtx.MerchantId))
@@ -125,8 +129,7 @@ func (s *SMiddleware) ResponseHandler(r *ghttp.Request) {
 		if code == gcode.CodeNil {
 			code = gcode.CodeInternalError
 		}
-		json, _ := r.GetJson()
-		g.Log().Errorf(r.Context(), "Global_exception requestId:%s url: %s params:%s code:%d error:%s", context.Context().Get(r.Context()).RequestId, r.GetUrl(), json, code.Code(), err.Error())
+		g.Log().Errorf(r.Context(), "Global_exception requestId:%s url: %s params:%s code:%d error:%s", context.Context().Get(r.Context()).RequestId, r.GetUrl(), sanitizeRequestBodyForLog(r.GetBodyString()), code.Code(), err.Error())
 		r.Response.ClearBuffer() // inner panic will contain json data，need clean
 
 		message := err.Error()
@@ -185,23 +188,23 @@ func (s *SMiddleware) MerchantHandler(r *ghttp.Request) {
 		// Admin Portal Call
 		customCtx.IsAdminPortalCall = true
 		if !jwt.IsAuthTokenAvailable(r.Context(), customCtx.TokenString) {
-			g.Log().Infof(r.Context(), "MerchantHandler Invalid Token:%s", customCtx.TokenString)
+			g.Log().Infof(r.Context(), "MerchantHandler invalid token")
 			_interface.JsonRedirectExit(r, 61, "invalid token", s.LoginUrl)
 			r.Exit()
 		}
 
 		customCtx.Token = jwt.ParsePortalToken(customCtx.TokenString)
-		g.Log().Debugf(r.Context(), "MerchantHandler Parsed Token: %s, URL: %s", utility.MarshalToJsonString(customCtx.Token), r.GetUrl())
+		g.Log().Debugf(r.Context(), "MerchantHandler parsed token for request path: %s", r.GetUrl())
 
 		if customCtx.Token.TokenType == jwt.TOKENTYPEMERCHANTMember {
 			member := query.GetMerchantMemberById(r.Context(), customCtx.Token.Id)
 			permissionKey := jwt.GetMemberPermissionKey(r.Context(), member)
 			if member == nil {
-				g.Log().Infof(r.Context(), "MerchantHandler merchant member not found token:%s", utility.MarshalToJsonString(customCtx.Token))
+				g.Log().Infof(r.Context(), "MerchantHandler merchant member not found token present")
 				_interface.JsonRedirectExit(r, 61, "merchant user not found", s.LoginUrl)
 				r.Exit()
 			} else if member.Status == 2 {
-				g.Log().Infof(r.Context(), "MerchantHandler merchant member has suspend :%v", utility.MarshalToJsonString(customCtx.Token))
+				g.Log().Info(r.Context(), "MerchantHandler merchant member suspended")
 				_interface.JsonRedirectExit(r, 61, "Your account has been suspended. Please contact billing admin for further assistance.", s.LoginUrl)
 				r.Exit()
 			} else if strings.Compare(permissionKey, customCtx.Token.PermissionKey) != 0 && !strings.Contains(r.GetUrl(), "logout") {
@@ -234,7 +237,7 @@ func (s *SMiddleware) MerchantHandler(r *ghttp.Request) {
 				client_activity.UpdateClientIdentityActivityTime(r.Context(), customCtx.ClientIdentity)
 			}
 		} else {
-			g.Log().Infof(r.Context(), "MerchantHandler invalid token type token:%v", utility.MarshalToJsonString(customCtx.Token))
+			g.Log().Infof(r.Context(), "MerchantHandler invalid token type token present")
 			_interface.JsonRedirectExit(r, 61, "invalid token type", s.LoginUrl)
 			r.Exit()
 		}
@@ -350,13 +353,13 @@ func (s *SMiddleware) UserPortalApiHandler(r *ghttp.Request) {
 	if !customCtx.IsOpenApiCall {
 		// Merchant Portal Call
 		if !jwt.IsAuthTokenAvailable(r.Context(), customCtx.TokenString) {
-			g.Log().Infof(r.Context(), "MerchantHandler Invalid Token:%s", customCtx.TokenString)
+			g.Log().Infof(r.Context(), "MerchantHandler invalid token")
 			_interface.JsonRedirectExit(r, 61, "invalid token", s.LoginUrl)
 			r.Exit()
 		}
 
 		customCtx.Token = jwt.ParsePortalToken(customCtx.TokenString)
-		g.Log().Debugf(r.Context(), "MerchantHandler Parsed Token: %s, URL: %s", utility.MarshalToJsonString(customCtx.Token), r.GetUrl())
+		g.Log().Debugf(r.Context(), "MerchantHandler parsed token for request path: %s", r.GetUrl())
 		if customCtx.Token.TokenType == jwt.TOKENTYPEUSER {
 			userAccount := query.GetUserAccountById(r.Context(), customCtx.Token.Id)
 			if userAccount == nil {
@@ -381,7 +384,7 @@ func (s *SMiddleware) UserPortalApiHandler(r *ghttp.Request) {
 			doubleRequestLimit(strconv.FormatUint(customCtx.User.Id, 10), r)
 			merchantQPSLimit(customCtx.MerchantId, r)
 			//UserPortalTrack
-			segment.TrackSegmentEventBackground(r.Context(), userAccount.MerchantId, userAccount, r.URL.Path, nil)
+			segment.TrackSegmentEventBackground(r.Context(), userAccount.MerchantId, userAccount, r.GetUrl(), nil)
 			lang := ""
 			if r.Get("lang") != nil {
 				lang = r.Get("lang").String()
@@ -395,7 +398,7 @@ func (s *SMiddleware) UserPortalApiHandler(r *ghttp.Request) {
 				r.SetCtx(gi18n.WithLanguage(r.Context(), strings.ToLower(strings.TrimSpace(customCtx.User.Lang))))
 			}
 		} else {
-			g.Log().Infof(r.Context(), "MerchantHandler invalid token type token:%v", utility.MarshalToJsonString(customCtx.Token))
+			g.Log().Infof(r.Context(), "MerchantHandler invalid token type token present")
 			_interface.JsonRedirectExit(r, 61, "invalid token type", s.LoginUrl)
 			r.Exit()
 		}

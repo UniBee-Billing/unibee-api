@@ -9,10 +9,8 @@ import (
 	"sync"
 	"time"
 	"unibee/api/user/subscription"
-	"unibee/internal/cmd/config"
 	_interface "unibee/internal/interface/context"
 	"unibee/internal/logic/subscription/service"
-	"unibee/internal/query"
 	"unibee/utility"
 )
 
@@ -21,11 +19,7 @@ func (c *ControllerSubscription) Update(ctx context.Context, req *subscription.U
 	utility.Assert(req.NewPlanId > 0, "PlanId invalid")
 	utility.Assert(len(req.SubscriptionId) > 0, "SubscriptionId invalid")
 	utility.Assert(req.EffectImmediate == 0, "EffectImmediate not support in user_portal")
-	sub := query.GetSubscriptionBySubscriptionId(ctx, req.SubscriptionId)
-	if !config.GetConfigInstance().IsLocal() {
-		utility.Assert(_interface.Context().Get(ctx).User != nil, "auth failure,not login")
-		utility.Assert(_interface.Context().Get(ctx).User.Id == sub.UserId, "userId not match")
-	}
+	assertCurrentUserSubscription(ctx, req.SubscriptionId)
 	lockKey := fmt.Sprintf("SubscriptionUpdateProcess-%s", req.SubscriptionId)
 	if !utility.TryLock(ctx, lockKey, 60) {
 		utility.Assert(false, "Another subscription update is in process")

@@ -3,6 +3,7 @@ package _interface
 import "github.com/gogf/gf/v2/net/ghttp"
 
 type IMiddleware interface {
+	PublicIPRateLimit(r *ghttp.Request)
 	CORS(r *ghttp.Request)
 	ResponseHandler(r *ghttp.Request)
 	UserPortalApiHandler(r *ghttp.Request)

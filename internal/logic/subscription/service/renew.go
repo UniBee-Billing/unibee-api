@@ -24,6 +24,7 @@ import (
 	"unibee/internal/logic/subscription/pending_update_cancel"
 	"unibee/internal/logic/user/sub_update"
 	"unibee/internal/logic/user/vat"
+	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
 	"unibee/utility"
 	"unibee/utility/unibee"
@@ -79,6 +80,7 @@ func SubscriptionRenew(ctx context.Context, req *RenewInternalReq) (*CreateInter
 	}
 	gatewayId, paymentType, paymentMethodId := sub_update.VerifyPaymentGatewayMethod(ctx, sub.UserId, req.GatewayId, req.GatewayPaymentType, "", sub.SubscriptionId)
 	utility.Assert(gatewayId > 0, "gateway need specified")
+	gateway := requireRenewGateway(ctx, sub.MerchantId, gatewayId)
 	var timeNow = gtime.Now().Timestamp()
 	if sub.TestClock > timeNow && !config2.GetConfigInstance().IsProd() {
 		timeNow = sub.TestClock
@@ -151,8 +153,6 @@ func SubscriptionRenew(ctx context.Context, req *RenewInternalReq) (*CreateInter
 	merchantInfo := query.GetMerchantById(ctx, sub.MerchantId)
 	utility.Assert(merchantInfo != nil, "merchantInfo not found")
 	// utility.Assert(user != nil, "user not found")
-	gateway := query.GetGatewayById(ctx, gatewayId)
-	utility.Assert(gateway != nil, "gateway not found")
 	invoice, err := service3.CreateProcessingInvoiceForSub(ctx, &service3.CreateProcessingInvoiceForSubReq{
 		PlanId:             sub.PlanId,
 		Simplify:           currentInvoice,
@@ -229,4 +229,10 @@ func SubscriptionRenew(ctx context.Context, req *RenewInternalReq) (*CreateInter
 		Link:         createRes.Link,
 		Action:       createRes.Action,
 	}, nil
+}
+
+func requireRenewGateway(ctx context.Context, merchantId, gatewayId uint64) *entity.MerchantGateway {
+	gateway := query.GetGatewayById(ctx, gatewayId)
+	utility.Assert(gateway != nil && gateway.MerchantId == merchantId, "invalid gatewayId")
+	return gateway
 }

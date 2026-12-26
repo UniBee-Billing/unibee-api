@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/os/glog"
 	"github.com/gogf/gf/v2/os/gtime"
 	"github.com/gorilla/websocket"
+	"strings"
 	"time"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
@@ -23,10 +24,10 @@ type MerchantWebhookMessageVo struct {
 }
 
 func MerchantWebSocketMessageEntry(r *ghttp.Request) {
-	merchantApiKey := r.Get("merchantApiKey").String()
-	if len(merchantApiKey) == 0 {
-		glog.Error(r.Context(), gerror.New("MerchantWebSocketMessage merchantApiKey invalid"))
-		r.Exit()
+	merchantApiKey, valid := extractMerchantWebSocketAPIKey(r.Header.Get("Authorization"))
+	if !valid {
+		r.Response.WriteStatus(401, "Unauthorized")
+		return
 	}
 	merchant := query.GetMerchantByApiKey(r.Context(), merchantApiKey)
 	if merchant == nil {
@@ -74,8 +75,17 @@ func MerchantWebSocketMessageEntry(r *ghttp.Request) {
 			utility.AssertError(err, "MerchantWebSocketMessage merchant update websocket status error")
 			g.Log().Infof(r.Context(), "MerchantWebSocketMessage Finish WriteMessage:%d", one.Id)
 		}
-		time.Sleep(100)
+		time.Sleep(100 * time.Millisecond)
 	}
 	g.Log().Infof(r.Context(), "MerchantWebSocketMessage Exit:%d", merchant.Id)
 
+}
+
+func extractMerchantWebSocketAPIKey(authorization string) (string, bool) {
+	authorization = strings.TrimSpace(authorization)
+	if len(authorization) < 7 || !strings.EqualFold(authorization[:7], "Bearer ") {
+		return "", false
+	}
+	value := strings.TrimSpace(authorization[7:])
+	return value, value != ""
 }

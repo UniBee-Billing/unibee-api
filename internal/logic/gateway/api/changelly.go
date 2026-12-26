@@ -225,6 +225,9 @@ func (c Changelly) GatewayPaymentDetail(ctx context.Context, gateway *entity.Mer
 	}
 	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
 
+	if err := changellyDetailOrderIDMatches(payment, responseJson.Get("order_id").String()); err != nil {
+		return nil, err
+	}
 	return parseChangellyPayment(responseJson), nil
 }
 
@@ -426,4 +429,14 @@ func lineSeparator() string {
 
 func base64Encoding(data []byte) string {
 	return base64.StdEncoding.EncodeToString(data)
+}
+
+func changellyDetailOrderIDMatches(payment *entity.Payment, orderID string) error {
+	if payment == nil || payment.PaymentId == "" {
+		return gerror.New("local payment is required")
+	}
+	if orderID != payment.PaymentId {
+		return gerror.New("provider payment order does not match")
+	}
+	return nil
 }

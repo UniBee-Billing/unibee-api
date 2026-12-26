@@ -33,6 +33,7 @@ func (c *ControllerSubscription) Renew(ctx context.Context, req *subscription.Re
 	if req.Discount != nil {
 		utility.Assert(_interface.Context().Get(ctx).IsOpenApiCall, "Discount only available for api call")
 	}
+	assertCurrentUserSubscription(ctx, req.SubscriptionId)
 	lockKey := fmt.Sprintf("SubscriptionRenewProcess-%s", req.SubscriptionId)
 	if !utility.TryLock(ctx, lockKey, 60) {
 		utility.Assert(false, "Another subscription renew is in process")

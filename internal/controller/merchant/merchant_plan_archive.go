@@ -17,6 +17,7 @@ func (c *ControllerPlan) Archive(ctx context.Context, req *plan.ArchiveReq) (res
 		utility.Assert(one != nil, fmt.Sprintf("Plan not found by externalPlanId:%s", req.ExternalPlanId))
 		req.PlanId = one.Id
 	}
+	requireMerchantPlan(ctx, req.PlanId)
 	_, err = plan2.PlanArchive(ctx, req.PlanId, req.HardArchive)
 	if err != nil {
 		return nil, err

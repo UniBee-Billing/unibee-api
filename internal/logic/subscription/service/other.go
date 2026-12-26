@@ -379,7 +379,7 @@ func SubscriptionAddNewTrialEnd(ctx context.Context, subscriptionId string, Appe
 func SubscriptionActiveTemporarily(ctx context.Context, subscriptionId string, expireTime int64) error {
 	utility.Assert(len(subscriptionId) > 0, "subscriptionId not found")
 	sub := query.GetSubscriptionBySubscriptionId(ctx, subscriptionId)
-	utility.Assert(sub != nil, "subscription not found")
+	utility.Assert(sub != nil && sub.MerchantId == _interface.GetMerchantId(ctx), "subscription not found")
 	utility.Assert(sub.Status == consts.SubStatusPending || sub.Status == consts.SubStatusProcessing, "subscription not in pending or processing status")
 	utility.Assert(sub.CurrentPeriodStart < expireTime, "expireTime should greater than subscription's period start time")
 	utility.Assert(sub.CurrentPeriodEnd >= expireTime, "expireTime should lower than subscription's period end time")

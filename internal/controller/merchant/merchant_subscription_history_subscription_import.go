@@ -67,6 +67,7 @@ func (c *ControllerSubscription) HistorySubscriptionImport(ctx context.Context, 
 		plan = query.GetPlanByExternalPlanId(ctx, merchantId, req.ExternalPlanId)
 	}
 	utility.Assert(plan != nil, "can't find plan by ExternalPlanId or planId")
+	utility.Assert(plan.MerchantId == merchantId, "can't find plan by ExternalPlanId or planId")
 	utility.Assert(plan.Status != consts.PlanStatusEditable, "plan status should not editable")
 
 	// Validate gateway

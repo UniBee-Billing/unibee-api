@@ -26,7 +26,7 @@ func (c *ControllerMerchant) Get(ctx context.Context, req *merchant.GetReq) (res
 		}
 	}
 	return &merchant.GetRes{
-		Merchant:           bean.SimplifyMerchant(query.GetMerchantById(ctx, _interface.GetMerchantId(ctx))),
+		Merchant:           bean.SimplifyPublicMerchant(query.GetMerchantById(ctx, _interface.GetMerchantId(ctx))),
 		PromoCreditConfigs: promoCreditList,
 		CreditConfigs:      creditList,
 	}, nil

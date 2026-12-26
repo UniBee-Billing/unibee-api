@@ -23,6 +23,7 @@ import (
 )
 
 func (c *ControllerSubscription) InternalWebhookSync(ctx context.Context, req *subscription.InternalWebhookSyncReq) (res *subscription.InternalWebhookSyncRes, err error) {
+	assertSystemAdmin(ctx)
 	if req.IsSynchronous {
 		total, firstId, lastId := syncSubscription(ctx, req)
 		g.Log().Infof(ctx, "InternalWebhookSync Sync Finished with \nInternalWebhookSync req:%s \nInternalWebhookSync total:%d,firstId:%s,lastId:%s", utility.MarshalToJsonString(req), total, firstId, lastId)

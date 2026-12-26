@@ -12,9 +12,13 @@ import (
 )
 
 func (c *ControllerSubscription) OnetimeAddonPreview(ctx context.Context, req *subscription.OnetimeAddonPreviewReq) (res *subscription.OnetimeAddonPreviewRes, err error) {
-	if len(req.SubscriptionId) == 0 {
+	if len(req.SubscriptionId) > 0 {
+		requireMerchantSubscription(ctx, req.SubscriptionId)
+	} else {
+		requireMerchantUser(ctx, req.UserId)
 		utility.Assert(req.UserId > 0, "one of SubscriptionId and UserId should provide")
 		utility.Assert(req.AddonId > 0, "addonId should provide while SubscriptionId is blank")
+		requireMerchantPlan(ctx, req.AddonId)
 		plan := query.GetPlanById(ctx, req.AddonId)
 		utility.Assert(plan != nil, fmt.Sprintf("addon not found:%v", req.AddonId))
 		sub := query.GetLatestSubscriptionByUserId(ctx, req.UserId, _interface.GetMerchantId(ctx), plan.ProductId)

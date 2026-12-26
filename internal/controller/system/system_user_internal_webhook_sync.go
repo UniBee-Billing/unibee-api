@@ -21,6 +21,7 @@ import (
 )
 
 func (c *ControllerUser) InternalWebhookSync(ctx context.Context, req *user.InternalWebhookSyncReq) (res *user.InternalWebhookSyncRes, err error) {
+	assertSystemAdmin(ctx)
 	if req.IsSynchronous {
 		total, firstId, lastId := syncUser(ctx, req)
 		g.Log().Infof(ctx, "InternalWebhookSync Sync Finished with \nInternalWebhookSync req:%s \nInternalWebhookSync total:%d,firstId:%s,lastId:%s", utility.MarshalToJsonString(req), total, firstId, lastId)
@@ -85,7 +86,7 @@ func syncUser(ctx context.Context, req *user.InternalWebhookSyncReq) (total int,
 						Event:      event2.WebhookEvent(event),
 						EventId:    utility.CreateHistoryEventId(),
 						MerchantId: one.MerchantId,
-						Data:       utility.FormatToGJson(detail.ConvertUserAccountToDetail(ctx, one)),
+						Data:       utility.FormatToGJson(detail.ConvertUserAccountToDetailWithoutMetadataMask(ctx, one)),
 					}),
 				})
 			}

@@ -8,6 +8,7 @@ import (
 )
 
 func (c *ControllerInvoice) QuickbooksSync(ctx context.Context, req *invoice.QuickbooksSyncReq) (res *invoice.QuickbooksSyncRes, err error) {
+	assertSystemAdmin(ctx)
 	quickbooks.UploadPaidInvoice(ctx, req.InvoiceId)
 	return &invoice.QuickbooksSyncRes{}, nil
 }

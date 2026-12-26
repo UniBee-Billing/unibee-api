@@ -29,6 +29,10 @@ func (c *ControllerUser) Update(ctx context.Context, req *user.UpdateReq) (res *
 		req.UserId = unibee.Uint64(one.Id)
 	}
 	utility.Assert(req.UserId != nil, "either Email or UserId needed")
+	// Verify the target user belongs to the current merchant before updating it.
+	targetUser := query.GetUserAccountById(ctx, *req.UserId)
+	utility.Assert(targetUser != nil, "user not found")
+	utility.Assert(targetUser.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 	if req.ExternalUserId != nil && len(*req.ExternalUserId) > 0 {
 		//update externalUserId
 		one := query.GetUserAccountByExternalUserId(ctx, _interface.GetMerchantId(ctx), *req.ExternalUserId)
@@ -120,7 +124,10 @@ func (c *ControllerUser) Update(ctx context.Context, req *user.UpdateReq) (res *
 	if err != nil {
 		return nil, err
 	}
-	if req.Metadata != nil {
+	ctxData := _interface.Context().Get(ctx)
+	// Admin Portal posts the full user profile, including masked metadata from
+	// read APIs. Portal metadata is read-only to avoid persisting mask values.
+	if req.Metadata != nil && (!utility.EnablePortalUserMetadataProtection || ctxData == nil || !ctxData.IsAdminPortalCall) {
 		var metadata = make(map[string]interface{})
 		if len(one.MetaData) > 0 {
 			_ = gjson.Unmarshal([]byte(one.MetaData), &metadata)

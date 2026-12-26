@@ -6,6 +6,7 @@ import (
 	"github.com/gogf/gf/v2/errors/gcode"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/google/uuid"
 	redismq "github.com/jackyang-hk/go-redismq"
 	"github.com/shopspring/decimal"
 	"math"
@@ -57,6 +58,7 @@ func GetCloudQuickBooksPartnerAPIKeys(ctx context.Context) (*QuickBooksAPIKeys, 
 
 type MerchantQuickBooksConfig struct {
 	SetupReturnUrl string                    `json:"setupReturnUrl"`
+	OAuthState     string                    `json:"oauthState"`
 	Code           string                    `json:"code"`
 	RealmId        string                    `json:"realmId"`
 	BearerToken    *quickbooksdk.BearerToken `json:"bearerToken"`
@@ -65,6 +67,34 @@ type MerchantQuickBooksConfig struct {
 }
 
 const KeyMerchantQuickBooksConfig = "KeyMerchantQuickBooksConfig"
+
+func CreateQuickBooksOAuthState() string {
+	return uuid.NewString()
+}
+
+func isLegacyQuickBooksStateAllowed(config *MerchantQuickBooksConfig) bool {
+	return false
+}
+
+func IsLegacyQuickBooksStateAllowed(config *MerchantQuickBooksConfig) bool {
+	return isLegacyQuickBooksStateAllowed(config)
+}
+
+func FindMerchantIdByQuickBooksOAuthState(ctx context.Context, state string) (uint64, *MerchantQuickBooksConfig) {
+	if _, err := uuid.Parse(state); err != nil {
+		return 0, nil
+	}
+	cached, err := g.Redis().Get(ctx, "UniBee:QuickBooks:state:"+state)
+	if err != nil || cached == nil || cached.Uint64() == 0 {
+		return 0, nil
+	}
+	merchantID := cached.Uint64()
+	stored := GetMerchantQuickBooksConfig(ctx, merchantID)
+	if stored == nil || stored.OAuthState != state {
+		return 0, nil
+	}
+	return merchantID, stored
+}
 
 func GetMerchantQuickBooksConfig(ctx context.Context, merchantId uint64) *MerchantQuickBooksConfig {
 	config := merchant_config.GetMerchantConfig(ctx, merchantId, KeyMerchantQuickBooksConfig)
@@ -492,4 +522,15 @@ func UploadToRefundReceipt(ctx context.Context, detail *detail.InvoiceDetail, qb
 	} else {
 		g.Log().Errorf(ctx, "uploadPaidInvoiceBackground failed to CreateOrUpdateRefundReceiptByDocNumber QuickBooks refund receipt for invoice %s: response is nil", detail.InvoiceId)
 	}
+}
+
+func RegisterQuickBooksOAuthState(ctx context.Context, merchantID uint64, state string) error {
+	return g.Redis().SetEX(ctx, "UniBee:QuickBooks:state:"+state, merchantID, 10*60)
+}
+func ConsumeQuickBooksOAuthState(ctx context.Context, merchantID uint64, state string) bool {
+	if state == "" || merchantID == 0 {
+		return false
+	}
+	result, err := g.Redis().Do(ctx, "EVAL", `local expected=redis.call("GET",KEYS[1]);if not expected or expected~=ARGV[1] then return 0 end;redis.call("DEL",KEYS[1]);return 1`, 1, "UniBee:QuickBooks:state:"+state, merchantID)
+	return err == nil && result != nil && result.Int() == 1
 }

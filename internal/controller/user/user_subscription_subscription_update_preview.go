@@ -2,11 +2,9 @@ package user
 
 import (
 	"context"
+	"unibee/api/bean"
 	"unibee/api/user/subscription"
-	"unibee/internal/cmd/config"
-	_interface "unibee/internal/interface/context"
 	"unibee/internal/logic/subscription/service"
-	"unibee/internal/query"
 	"unibee/utility"
 )
 
@@ -15,12 +13,7 @@ func (c *ControllerSubscription) UpdatePreview(ctx context.Context, req *subscri
 	utility.Assert(req.NewPlanId > 0, "PlanId invalid")
 	utility.Assert(len(req.SubscriptionId) > 0, "SubscriptionId invalid")
 	utility.Assert(req.EffectImmediate == 0, "EffectImmediate not support in user_portal")
-	sub := query.GetSubscriptionBySubscriptionId(ctx, req.SubscriptionId)
-	utility.Assert(sub != nil, "subscription not found")
-	if !config.GetConfigInstance().IsLocal() {
-		utility.Assert(_interface.Context().Get(ctx).User != nil, "auth failure,not login")
-		utility.Assert(_interface.Context().Get(ctx).User.Id == sub.UserId, "userId not match")
-	}
+	assertCurrentUserSubscription(ctx, req.SubscriptionId)
 	prepare, err := service.SubscriptionUpdatePreview(ctx, &service.UpdatePreviewInternalReq{
 		SubscriptionId:         req.SubscriptionId,
 		NewPlanId:              req.NewPlanId,
@@ -43,7 +36,7 @@ func (c *ControllerSubscription) UpdatePreview(ctx context.Context, req *subscri
 		Invoice:           prepare.Invoice,
 		NextPeriodInvoice: prepare.NextPeriodInvoice,
 		ProrationDate:     prepare.ProrationDate,
-		Discount:          prepare.Discount,
+		Discount:          bean.PublicDiscountFromMerchantDiscountCode(prepare.Discount),
 		DiscountMessage:   prepare.DiscountMessage,
 		ApplyPromoCredit:  prepare.ApplyPromoCredit,
 	}, nil

@@ -18,6 +18,7 @@ import (
 )
 
 func (c *ControllerRefund) BulkChannelSync(ctx context.Context, req *refund.BulkChannelSyncReq) (res *refund.BulkChannelSyncRes, err error) {
+	assertSystemAdmin(ctx)
 	utility.Assert(len(req.MerchantId) > 0, "merchantId invalid")
 	go func() {
 		defer func() {

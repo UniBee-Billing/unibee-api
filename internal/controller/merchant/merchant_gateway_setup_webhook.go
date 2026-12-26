@@ -13,6 +13,7 @@ import (
 )
 
 func (c *ControllerGateway) SetupWebhook(ctx context.Context, req *gateway.SetupWebhookReq) (res *gateway.SetupWebhookRes, err error) {
+	requireMerchantOwner(ctx)
 	one := query.GetGatewayById(ctx, req.GatewayId)
 	utility.Assert(one != nil, "gateway not found")
 	utility.Assert(one.MerchantId == _interface.GetMerchantId(ctx), "merchant not match")

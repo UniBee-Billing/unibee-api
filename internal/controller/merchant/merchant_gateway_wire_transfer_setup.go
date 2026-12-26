@@ -10,6 +10,7 @@ import (
 )
 
 func (c *ControllerGateway) WireTransferSetup(ctx context.Context, req *gateway.WireTransferSetupReq) (res *gateway.WireTransferSetupRes, err error) {
+	requireMerchantOwner(ctx)
 	one := gateway2.SetupWireTransferGateway(ctx, &gateway2.WireTransferSetupReq{
 		MerchantId:    _interface.GetMerchantId(ctx),
 		Currency:      req.Currency,

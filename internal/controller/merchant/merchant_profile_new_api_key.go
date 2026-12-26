@@ -8,5 +8,6 @@ import (
 )
 
 func (c *ControllerProfile) NewApiKey(ctx context.Context, req *profile.NewApiKeyReq) (res *profile.NewApiKeyRes, err error) {
+	requireMerchantOwner(ctx)
 	return &profile.NewApiKeyRes{ApiKey: merchant.NewOpenApiKey(ctx, _interface.GetMerchantId(ctx))}, nil
 }

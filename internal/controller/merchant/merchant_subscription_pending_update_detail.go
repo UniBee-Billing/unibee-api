@@ -8,5 +8,6 @@ import (
 )
 
 func (c *ControllerSubscription) PendingUpdateDetail(ctx context.Context, req *subscription.PendingUpdateDetailReq) (res *subscription.PendingUpdateDetailRes, err error) {
-	return &subscription.PendingUpdateDetailRes{SubscriptionPendingUpdate: service.GetSubscriptionPendingUpdateDetailByPendingUpdateId(ctx, req.SubscriptionPendingUpdateId)}, nil
+	one := service.GetSubscriptionPendingUpdateDetailByPendingUpdateId(ctx, req.SubscriptionPendingUpdateId)
+	return &subscription.PendingUpdateDetailRes{SubscriptionPendingUpdate: pendingUpdateVisibleToMerchant(ctx, one)}, nil
 }

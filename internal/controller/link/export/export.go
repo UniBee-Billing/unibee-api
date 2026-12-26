@@ -3,14 +3,12 @@ package export
 import (
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/net/ghttp"
-	"io"
 	"net/http"
-	"os"
 	dao "unibee/internal/dao/default"
 	"unibee/internal/logic/jwt"
+	ossservice "unibee/internal/logic/oss"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
-	"unibee/utility"
 )
 
 func LinkExportEntry(r *ghttp.Request) {
@@ -65,9 +63,10 @@ func LinkExportEntry(r *ghttp.Request) {
 		return
 	}
 
-	fileName := utility.DownloadFile(one.DownloadUrl)
-	if len(fileName) == 0 {
-		g.Log().Errorf(r.Context(), "LinkEntry file download or generate error")
+	fileName := ossservice.FileNameFromUrl(one.DownloadUrl)
+	data, _, derr := ossservice.GetFileDataByName(r.Context(), fileName)
+	if derr != nil || len(data) == 0 {
+		g.Log().Errorf(r.Context(), "LinkEntry read export file error:%v", derr)
 		r.Response.WriteHeader(http.StatusBadRequest)
 		r.Response.Writeln("Bad request")
 		return
@@ -75,24 +74,5 @@ func LinkExportEntry(r *ghttp.Request) {
 
 	r.Response.Header().Add("Content-type", "application/octet-stream")
 	r.Response.Header().Add("content-disposition", "attachment; filename=\""+fileName+"\"")
-	file, err := os.Open(fileName)
-	if err != nil {
-		g.Log().Errorf(r.Context(), "LinkEntry error:%s", err.Error())
-		r.Response.WriteHeader(http.StatusBadRequest)
-		r.Response.Writeln("Bad request")
-		return
-	}
-	defer func(file *os.File) {
-		err = file.Close()
-		if err != nil {
-			g.Log().Errorf(r.Context(), "LinkEntry error:%s", err.Error())
-		}
-	}(file)
-
-	_, err = io.Copy(r.Response.ResponseWriter, file)
-	if err != nil {
-		g.Log().Errorf(r.Context(), "LinkEntry error:%s", err.Error())
-		r.Response.WriteHeader(http.StatusBadRequest)
-		r.Response.Writeln("Bad request")
-	}
+	r.Response.Write(data)
 }

@@ -20,11 +20,13 @@ func (c *ControllerMember) ConfirmTotpKey(ctx context.Context, req *member.Confi
 	utility.Assert(req.TotpType > 0, "invalid 2FA Type")
 	utility.Assert(len(req.TotpKey) > 0, "invalid 2FA Key")
 	utility.Assert(len(req.TotpCode) > 0, "Invalid 2FA Code")
-	utility.Assert(totp.ValidateMerchantMemberTotp(ctx, req.TotpType, one.Email, req.TotpKey, req.TotpCode, _interface.Context().Get(ctx).ClientIdentity), "Invalid 2FA Code")
+	utility.Assert(totp.ValidateMerchantMemberTotpEnrollment(ctx, req.TotpType, one.Email, req.TotpKey, req.TotpCode), "Invalid 2FA Code")
 	_, err = dao.MerchantMember.Ctx(ctx).Data(g.Map{
 		dao.MerchantMember.Columns().TotpValidatorSecret: req.TotpKey,
 		dao.MerchantMember.Columns().TotpValidatorType:   req.TotpType,
 		dao.MerchantMember.Columns().GmtModify:           gtime.Now(),
 	}).Where(dao.MerchantMember.Columns().Id, one.Id).Update()
+	utility.AssertError(err, "Unable to save 2FA configuration")
+	totp.SaveClientIdentity(ctx, one.Email, _interface.Context().Get(ctx).ClientIdentity)
 	return &member.ConfirmTotpKeyRes{}, nil
 }

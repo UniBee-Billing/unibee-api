@@ -10,6 +10,7 @@ import (
 )
 
 func (c *ControllerInformation) SendMockMQ(ctx context.Context, req *information.SendMockMQReq) (res *information.SendMockMQRes, err error) {
+	assertSystemAdmin(ctx)
 	utility.Assert(len(req.Message) > 0, "invalid message")
 	_, _ = redismq.Send(&redismq.Message{
 		Topic:      redismq2.TopicTest1.Topic,

@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"unibee/utility"
@@ -20,6 +21,9 @@ type Config struct {
 }
 
 type Server struct {
+	OpenApiEnabled              *bool  `json:"openapiEnabled" yaml:"openapiEnabled"`
+	CORSAllowOrigins            string `json:"corsAllowOrigins" yaml:"corsAllowOrigins"`
+	SystemAdminPassword         string `json:"systemAdminPassword" yaml:"systemAdminPassword"`
 	Address                     string `json:"address" yaml:"address"`
 	DomainPath                  string `json:"domainPath" yaml:"domainPath"`
 	OpenApiPath                 string `json:"openapiPath" yaml:"openapiPath"`
@@ -28,6 +32,15 @@ type Server struct {
 	JwtKey                      string `json:"jwtKey" yaml:"jwtKey"`
 	HostedPagePath              string `json:"hostedPagePath" yaml:"hostedPagePath"`
 	DisableHostedPaymentChecker bool   `json:"disableHostedPaymentChecker" yaml:"disableHostedPaymentChecker"`
+}
+
+// SystemAdminCredential has no shared fallback. An explicitly empty environment
+// value disables operational endpoints even when YAML contains a credential.
+func SystemAdminCredential() string {
+	if password, ok := os.LookupEnv("SYSTEM_ADMIN_PASSWORD"); ok {
+		return strings.TrimSpace(password)
+	}
+	return strings.TrimSpace(GetConfigInstance().Server.SystemAdminPassword)
 }
 
 func (s *Server) GetDomainScheme() string {

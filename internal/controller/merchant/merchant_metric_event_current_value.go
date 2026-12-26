@@ -21,6 +21,7 @@ func (c *ControllerMetric) EventCurrentValue(ctx context.Context, req *metric.Ev
 		one = query.GetUserAccountByExternalUserId(ctx, _interface.GetMerchantId(ctx), req.ExternalUserId)
 	}
 	utility.Assert(one != nil, "user not found, should provides one of three options, UserId, ExternalUserId, or Email")
+	utility.Assert(one.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 	value := metric_event.MerchantMetricEventCurrentValue(ctx, &metric_event.MerchantMetricEventInternalReq{
 		MerchantId: _interface.GetMerchantId(ctx),
 		MetricCode: req.MetricCode,

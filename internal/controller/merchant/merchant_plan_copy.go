@@ -18,6 +18,9 @@ func (c *ControllerPlan) Copy(ctx context.Context, req *plan.CopyReq) (res *plan
 		utility.Assert(one != nil, fmt.Sprintf("Plan not found by externalPlanId:%s", req.ExternalPlanId))
 		req.PlanId = one.Id
 	}
+	if req.PlanId > 0 {
+		requireMerchantPlan(ctx, req.PlanId)
+	}
 	one, err := plan2.PlanCopy(ctx, req.PlanId)
 	if err != nil {
 		return nil, err

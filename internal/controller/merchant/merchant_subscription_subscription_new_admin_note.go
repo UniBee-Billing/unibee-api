@@ -13,6 +13,7 @@ import (
 
 func (c *ControllerSubscription) NewAdminNote(ctx context.Context, req *subscription.NewAdminNoteReq) (res *subscription.NewAdminNoteRes, err error) {
 	utility.Assert(_interface.Context().Get(ctx).MerchantMember != nil, "invalid token")
+	requireMerchantSubscription(ctx, req.SubscriptionId)
 	note := &entity.SubscriptionAdminNote{
 		SubscriptionId:   req.SubscriptionId,
 		MerchantMemberId: int64(_interface.Context().Get(ctx).MerchantMember.Id),

@@ -25,16 +25,19 @@ func (c *ControllerSubscription) List(ctx context.Context, req *subscription.Lis
 				subDetails = append(subDetails, &detail.SubscriptionDetail{
 					User:                                subDetailRes.User,
 					Subscription:                        subDetailRes.Subscription,
-					Plan:                                subDetailRes.Plan,
+					Plan:                                bean.CustomerPlanView(subDetailRes.Plan),
 					Gateway:                             subDetailRes.Gateway,
 					AddonParams:                         addonParams,
-					Addons:                              subDetailRes.Addons,
+					Addons:                              bean.CustomerPlanAddonList(subDetailRes.Addons),
 					LatestInvoice:                       subDetailRes.LatestInvoice,
 					Discount:                            subDetailRes.Discount,
 					UnfinishedSubscriptionPendingUpdate: subDetailRes.UnfinishedSubscriptionPendingUpdate,
 				})
 			}
 		}
+	}
+	for _, entry := range subDetails {
+		scrubSubscriptionDetailMerchantMember(entry)
 	}
 	return &subscription.ListRes{Subscriptions: subDetails}, nil
 }

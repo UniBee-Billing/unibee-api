@@ -153,13 +153,12 @@ func UpdateMerchantWebhookEndpoint(ctx context.Context, merchantId uint64, endpo
 		utility.Assert(event.WebhookEventInListeningEvents(event.WebhookEvent(e)), fmt.Sprintf("Event:%s Not In Event List", e))
 	}
 	one := query.GetMerchantWebhook(ctx, endpointId)
-	utility.Assert(one != nil, "endpoint not found")
+	assertWebhookMerchant(one, merchantId)
 	_, err := dao.MerchantWebhook.Ctx(ctx).Data(g.Map{
-		dao.MerchantWebhook.Columns().MerchantId:    merchantId,
 		dao.MerchantWebhook.Columns().WebhookUrl:    url,
 		dao.MerchantWebhook.Columns().WebhookEvents: strings.Join(events, SplitSep),
 		dao.MerchantWebhook.Columns().GmtModify:     gtime.Now(),
-	}).Where(dao.MerchantWebhook.Columns().Id, one.Id).OmitNil().Update()
+	}).Where(dao.MerchantWebhook.Columns().Id, one.Id).Where(dao.MerchantWebhook.Columns().MerchantId, merchantId).OmitNil().Update()
 	operation_log.AppendOptLog(ctx, &operation_log.OptLogRequest{
 		MerchantId:     one.MerchantId,
 		Target:         fmt.Sprintf("WebhookEndpoint(%v)", one.Id),
@@ -211,4 +210,8 @@ func HardDeleteMerchantWebhookEndpoint(ctx context.Context, merchantId uint64, e
 	utility.Assert(one != nil, "endpoint not found")
 	_, err := dao.MerchantWebhook.Ctx(ctx).Where(dao.MerchantWebhook.Columns().Id, one.Id).Where(dao.MerchantWebhook.Columns().MerchantId, merchantId).OmitNil().Delete()
 	return err
+}
+
+func assertWebhookMerchant(one *entity.MerchantWebhook, merchantId uint64) {
+	utility.Assert(one != nil && one.MerchantId == merchantId, "endpoint not found")
 }

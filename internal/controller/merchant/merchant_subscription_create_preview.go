@@ -21,6 +21,8 @@ func (c *ControllerSubscription) CreatePreview(ctx context.Context, req *subscri
 	if req.UserId > 0 {
 		user := query.GetUserAccountById(ctx, req.UserId)
 		utility.Assert(user != nil, "user not found")
+		// Require the user to belong to the current merchant.
+		utility.Assert(user.MerchantId == _interface.GetMerchantId(ctx), "user not found")
 		if len(req.Email) > 0 {
 			utility.Assert(user.Email == req.Email, "invalid email, not match")
 		} else if req.User != nil {

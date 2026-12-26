@@ -46,7 +46,7 @@ func ConvertMerchantMetricEventDetail(ctx context.Context, one *entity.MerchantM
 		ExternalEventId:           one.ExternalEventId,
 		Metric:                    bean.SimplifyMerchantMetric(query.GetMerchantMetric(ctx, one.MetricId)),
 		UserId:                    one.UserId,
-		User:                      bean.SimplifyUserAccount(query.GetUserAccountById(ctx, uint64(one.UserId))),
+		User:                      bean.SimplifyUserAccountWithContext(ctx, query.GetUserAccountById(ctx, uint64(one.UserId))),
 		AggregationPropertyInt:    one.AggregationPropertyInt,
 		AggregationPropertyString: one.AggregationPropertyString,
 		CreateTime:                one.CreateTime,

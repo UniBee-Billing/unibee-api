@@ -17,6 +17,8 @@ func (c *ControllerUser) ChangeEmail(ctx context.Context, req *user.ChangeEmailR
 		one := query.GetUserAccountByExternalUserId(ctx, _interface.GetMerchantId(ctx), req.ExternalUserId)
 		utility.Assert(one != nil, "can't find user by ExternalUserId")
 		req.UserId = one.Id
+	} else {
+		requireMerchantUser(ctx, req.UserId)
 	}
 	user2.ChangeUserEmail(ctx, req.UserId, req.NewEmail)
 	return &user.ChangeEmailRes{}, nil
