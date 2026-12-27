@@ -127,7 +127,7 @@ func ConvertMemberPermissions(ctx context.Context, member *MerchantMember) (isOw
 			for _, roleId := range roleIdList {
 				if roleId > 0 {
 					role := query.GetRoleById(ctx, roleId)
-					if role != nil {
+					if bean.IsMerchantRoleActiveForMerchant(role, member.MerchantId) {
 						roleDetail := bean.SimplifyMerchantRole(role)
 						if roleDetail != nil {
 							for _, permission := range roleDetail.Permissions {

@@ -6,3 +6,7 @@ func taskBelongsToMerchantMember(task *entity.MerchantBatchTask, merchantId, mem
 	return task != nil && merchantId > 0 && memberId > 0 &&
 		task.MerchantId == merchantId && task.MemberId == memberId
 }
+
+func isMerchantMemberSuspended(member *entity.MerchantMember) bool {
+	return member != nil && member.Status == 2
+}

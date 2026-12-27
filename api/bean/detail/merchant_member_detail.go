@@ -83,7 +83,7 @@ func ConvertMemberRole(ctx context.Context, member *entity.MerchantMember) (isOw
 			for _, roleId := range roleIdList {
 				if roleId > 0 {
 					role := query.GetRoleById(ctx, roleId)
-					if role != nil {
+					if bean.IsMerchantRoleActiveForMerchant(role, member.MerchantId) {
 						memberRoles = append(memberRoles, bean.SimplifyMerchantRole(role))
 					}
 				}
@@ -105,7 +105,7 @@ func ConvertMemberPermissions(ctx context.Context, member *entity.MerchantMember
 			for _, roleId := range roleIdList {
 				if roleId > 0 {
 					role := query.GetRoleById(ctx, roleId)
-					if role != nil {
+					if bean.IsMerchantRoleActiveForMerchant(role, member.MerchantId) {
 						roleDetail := bean.SimplifyMerchantRole(role)
 						if roleDetail != nil {
 							for _, permission := range roleDetail.Permissions {
@@ -152,7 +152,7 @@ func ConvertMemberGroupPermissions(ctx context.Context, member *entity.MerchantM
 			for _, roleId := range roleIdList {
 				if roleId > 0 {
 					role := query.GetRoleById(ctx, roleId)
-					if role != nil {
+					if bean.IsMerchantRoleActiveForMerchant(role, member.MerchantId) {
 						roleDetail := bean.SimplifyMerchantRole(role)
 						if roleDetail != nil {
 							for _, permission := range roleDetail.Permissions {

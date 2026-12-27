@@ -27,3 +27,16 @@ func TestSecurityOwnershipExportMemberAndMerchant(t *testing.T) {
 	require.False(t, taskBelongsToMerchantMember(nil, 1, 9))
 	require.False(t, taskBelongsToMerchantMember(&entity.MerchantBatchTask{MerchantId: 1, MemberId: 0}, 1, 0))
 }
+
+func TestSecurityBatchExportSuspendedMember(t *testing.T) {
+	for _, tc := range []struct {
+		member *entity.MerchantMember
+		want   bool
+	}{
+		{nil, false}, {&entity.MerchantMember{Status: 0}, false}, {&entity.MerchantMember{Status: 2}, true},
+	} {
+		if got := isMerchantMemberSuspended(tc.member); got != tc.want {
+			t.Fatalf("suspended=%v want=%v", got, tc.want)
+		}
+	}
+}
