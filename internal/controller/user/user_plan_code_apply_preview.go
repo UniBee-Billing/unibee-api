@@ -25,6 +25,7 @@ func (c *ControllerPlan) CodeApplyPreview(ctx context.Context, req *plan.CodeApp
 	utility.Assert(req.PlanId > 0, "Invalid planId")
 	one := query.GetPlanById(ctx, uint64(req.PlanId))
 	utility.Assert(one != nil, "Plan Not Found")
+	utility.Assert(one.MerchantId == _interface.GetMerchantId(ctx), "wrong merchant account")
 	utility.Assert(one.Status == consts.PlanStatusActive, "Plan Not Active")
 	utility.Assert(one.Type == consts.PlanTypeMain, "Not Main Plan")
 	utility.Assert(len(req.Code) > 0, "Invalid Code")

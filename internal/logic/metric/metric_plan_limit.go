@@ -38,6 +38,7 @@ func NewMerchantMetricPlanLimit(ctx context.Context, req *MerchantMetricPlanLimi
 	//metric check
 	metric := query.GetMerchantMetric(ctx, req.MetricId)
 	utility.Assert(metric != nil, "metric not found")
+	utility.Assert(metric.MerchantId == req.MerchantId, "metric merchantId not match")
 	utility.Assert(metric.Type == MetricTypeLimitMetered, "Metric Not MetricTypeLimitMetered Type")
 	//Plan check
 	plan := query.GetPlanById(ctx, req.PlanId)
@@ -140,6 +141,7 @@ func DeleteMerchantMetricPlanLimit(ctx context.Context, merchantId uint64, metri
 	utility.Assert(metricPlanLimitId > 0, "invalid metricPlanLimitId")
 	one := query.GetMerchantMetricPlanLimit(ctx, metricPlanLimitId)
 	utility.Assert(one != nil, "metric limit not found")
+	utility.Assert(one.MerchantId == merchantId, "metric limit merchantId not match")
 	_, err := dao.MerchantMetricPlanLimit.Ctx(ctx).Data(g.Map{
 		dao.MerchantMetricPlanLimit.Columns().IsDeleted: gtime.Now().Timestamp(),
 		dao.MerchantMetricPlanLimit.Columns().GmtModify: gtime.Now(),
@@ -162,7 +164,9 @@ func DeleteMerchantMetricPlanLimit(ctx context.Context, merchantId uint64, metri
 func HardDeleteMerchantMetricPlanLimit(ctx context.Context, merchantId uint64, metricPlanLimitId uint64) error {
 	utility.Assert(merchantId > 0, "invalid merchantId")
 	utility.Assert(metricPlanLimitId > 0, "invalid metricPlanLimitId")
-	_, err := dao.MerchantMetricPlanLimit.Ctx(ctx).Where(dao.MerchantMetricPlanLimit.Columns().Id, metricPlanLimitId).Delete()
+	_, err := dao.MerchantMetricPlanLimit.Ctx(ctx).
+		Where(dao.MerchantMetricPlanLimit.Columns().MerchantId, merchantId).
+		Where(dao.MerchantMetricPlanLimit.Columns().Id, metricPlanLimitId).Delete()
 	return err
 }
 
