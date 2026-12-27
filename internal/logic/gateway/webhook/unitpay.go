@@ -17,6 +17,7 @@ import (
 	"unibee/internal/logic/user/sub_update"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
+	"unibee/utility"
 )
 
 type JsonRes struct {
@@ -51,8 +52,8 @@ func (c UnitpayWebhook) GatewayWebhook(r *ghttp.Request, gateway *entity.Merchan
 	}
 	params["method"] = method
 	jsonData := gjson.New(params)
-	g.Log().Infof(r.Context(), "Unitpay_GatewayWebhook url: %s method:%s params:%s body:%s", r.GetUrl(), method, params, jsonData)
-	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", jsonData.String())
+	g.Log().Infof(r.Context(), "Unitpay_GatewayWebhook url: %s method:%s params:%s body:%s", utility.SanitizeURLForLog(r.GetUrl()), method, utility.SanitizeJSONForLog(utility.MarshalToJsonString(params)), utility.SanitizeJSONForLog(jsonData.String()))
+	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", utility.SanitizeJSONForLog(jsonData.String()))
 	var responseBack = http.StatusOK
 	var response = make(map[string]interface{})
 	if method == "check" && jsonData.Contains("account") &&

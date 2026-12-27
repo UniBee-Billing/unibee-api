@@ -66,7 +66,7 @@ func (c Cryptadium) GatewayTest(ctx context.Context, req *_interface.GatewayTest
 	}
 	responseJson, err := SendCryptadiumPaymentRequest(ctx, req.Key, req.Secret, "POST", urlPath, param)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call error %s", err))
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	utility.Assert(responseJson.Contains("id"), "invalid keys, id is nil")
 	return "http://unibee.top/files/invoice/changelly.png", consts.GatewayTypeCrypto, nil
 }
@@ -142,7 +142,7 @@ func (c Cryptadium) GatewayNewPayment(ctx context.Context, gateway *entity.Merch
 	if err != nil {
 		return nil, err
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	if !responseJson.Contains("id") {
 		return nil, gerror.New("invalid request, id is nil")
 	}
@@ -179,7 +179,7 @@ func (c Cryptadium) GatewayPaymentDetail(ctx context.Context, gateway *entity.Me
 	if err != nil {
 		return nil, err
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 
 	return parseCryptadiumPayment(responseJson), nil
 }
@@ -248,7 +248,7 @@ func SendCryptadiumPaymentRequest(ctx context.Context, publicKey string, private
 	jsonData, err := gjson.Marshal(param)
 	jsonString := string(jsonData)
 	utility.Assert(err == nil, fmt.Sprintf("json format error %s param %s", err, param))
-	g.Log().Debugf(ctx, "\nCryptadium_Start %s %s %s %s\n", method, "https://dashboard.cryptadium.com"+urlPath, privateKey, jsonString)
+	g.Log().Debugf(ctx, "\nCryptadium_Start %s %s %s %s\n", method, utility.SanitizeURLForLog("https://dashboard.cryptadium.com"+urlPath), "REDACTED", utility.SanitizeJSONForLog(jsonString))
 	body := []byte(jsonString)
 	headers := map[string]string{
 		"Content-Type": "application/json",
@@ -256,7 +256,7 @@ func SendCryptadiumPaymentRequest(ctx context.Context, publicKey string, private
 	}
 
 	response, err := utility.SendRequest("https://dashboard.cryptadium.com"+urlPath, method, body, headers)
-	g.Log().Debugf(ctx, "\nCryptadium_End %s %s response: %s error %s\n", method, "https://dashboard.cryptadium.com"+urlPath, response, err)
+	g.Log().Debugf(ctx, "\nCryptadium_End %s %s response: %s error_type %T\n", method, utility.SanitizeURLForLog("https://dashboard.cryptadium.com"+urlPath), utility.SanitizeJSONForLog(string(response)), err)
 	if err != nil {
 		return nil, err
 	}

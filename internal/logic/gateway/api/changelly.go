@@ -59,7 +59,7 @@ func (c Changelly) GatewayCryptoFiatTrans(ctx context.Context, from *gateway_bea
 	responseJson, err := SendChangellyFiatRequest(ctx, apiKey, privateKey, "GET", urlPath, param)
 	log.SaveChannelHttpLog("GatewayCryptoFiatTrans", urlPath, responseJson, err, "ChangelyFiatTrans", nil, from.Gateway)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	var invertedRate float64 = 0
 	for _, a := range responseJson.Array() {
 		if method, ok := a.(map[string]interface{}); ok {
@@ -89,7 +89,7 @@ func (c Changelly) GatewayGetCurrency(ctx context.Context, key string, secret st
 	param := map[string]interface{}{}
 	responseJson, err = SendChangellyPaymentRequest(ctx, key, secret, "GET", urlPath, param)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 
 	return responseJson, err
 }
@@ -107,7 +107,7 @@ func (c Changelly) GatewayTest(ctx context.Context, req *_interface.GatewayTestR
 	}
 	responseJson, err := SendChangellyPaymentRequest(ctx, req.Key, req.Secret, "POST", urlPath, param)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call changelly error %s", err))
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	utility.Assert(responseJson.Contains("id"), "invalid keys, id is nil")
 	return "http://unibee.top/files/invoice/changelly.png", consts.GatewayTypeCrypto, nil
 }
@@ -141,7 +141,7 @@ func (c Changelly) GatewayUserPaymentMethodListQuery(ctx context.Context, gatewa
 	if err != nil {
 		return nil, err
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	var paymentMethods []*gateway_bean.PaymentMethod
 	for _, a := range responseJson.Array() {
 		if method, ok := a.(map[string]interface{}); ok {
@@ -193,7 +193,7 @@ func (c Changelly) GatewayNewPayment(ctx context.Context, gateway *entity.Mercha
 	if err != nil {
 		return nil, err
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	if !responseJson.Contains("id") {
 		return nil, gerror.New("invalid request, id is nil")
 	}
@@ -227,7 +227,7 @@ func (c Changelly) GatewayPaymentDetail(ctx context.Context, gateway *entity.Mer
 	if err != nil {
 		return nil, err
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 
 	if err := changellyDetailOrderIDMatches(payment, responseJson.Get("order_id").String()); err != nil {
 		return nil, err
@@ -321,7 +321,7 @@ func SendChangellyFiatRequest(ctx context.Context, publicKey string, privateKey 
 	jsonData, err := gjson.Marshal(param)
 	jsonString := string(jsonData)
 	utility.Assert(err == nil, fmt.Sprintf("json format error %s param %s", err, param))
-	g.Log().Debugf(ctx, "\nChangelly_Start %s %s %s %s %s\n", method, urlPath, publicKey, jsonString, datetime)
+	g.Log().Debugf(ctx, "\nChangelly_Start %s %s %s %s %s\n", method, utility.SanitizeURLForLog(urlPath), "REDACTED", utility.SanitizeJSONForLog(jsonString), datetime)
 	body := []byte(jsonString)
 	headers := map[string]string{
 		"Content-Type":    "application/json",
@@ -329,7 +329,7 @@ func SendChangellyFiatRequest(ctx context.Context, publicKey string, privateKey 
 		"X-Api-Key":       publicKey,
 	}
 	response, err := utility.SendRequest("https://fiat-api.changelly.com"+urlPath, method, body, headers)
-	g.Log().Debugf(ctx, "\nChangelly_End %s %s response: %s error %s\n", method, urlPath, response, err)
+	g.Log().Debugf(ctx, "\nChangelly_End %s %s response: %s error_type %T\n", method, utility.SanitizeURLForLog(urlPath), utility.SanitizeJSONForLog(string(response)), err)
 	if err != nil {
 		return nil, err
 	}
@@ -347,7 +347,7 @@ func SendChangellyPaymentRequest(ctx context.Context, publicKey string, privateK
 	jsonData, err := gjson.Marshal(param)
 	jsonString := string(jsonData)
 	utility.Assert(err == nil, fmt.Sprintf("json format error %s param %s", err, param))
-	g.Log().Debugf(ctx, "\nChangelly_Start %s %s %s %s %s\n", method, urlPath, publicKey, jsonString, datetime)
+	g.Log().Debugf(ctx, "\nChangelly_Start %s %s %s %s %s\n", method, utility.SanitizeURLForLog(urlPath), "REDACTED", utility.SanitizeJSONForLog(jsonString), datetime)
 	body := []byte(jsonString)
 	headers := map[string]string{
 		"Content-Type": "application/json",
@@ -355,7 +355,7 @@ func SendChangellyPaymentRequest(ctx context.Context, publicKey string, privateK
 		"X-Api-Key":    publicKey,
 	}
 	response, err := utility.SendRequest("https://api.pay.changelly.com"+urlPath, method, body, headers)
-	g.Log().Debugf(ctx, "\nChangelly_End %s %s response: %s error %s\n", method, urlPath, response, err)
+	g.Log().Debugf(ctx, "\nChangelly_End %s %s response: %s error_type %T\n", method, utility.SanitizeURLForLog(urlPath), utility.SanitizeJSONForLog(string(response)), err)
 	if err != nil {
 		return nil, err
 	}

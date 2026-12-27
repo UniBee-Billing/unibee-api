@@ -19,7 +19,7 @@ func GatewayWebhookEntrance(r *ghttp.Request) {
 	gatewayId := r.Get("gatewayId").String()
 	gatewayIdInt, err := strconv.Atoi(gatewayId)
 	if err != nil {
-		g.Log().Errorf(r.Context(), "GatewayWebhookEntrance panic url: %s gatewayId: %s err:%s", r.GetUrl(), gatewayId, err)
+		g.Log().Errorf(r.Context(), "GatewayWebhookEntrance panic url: %s gatewayId: %s err:%s", utility.SanitizeURLForLog(r.GetUrl()), gatewayId, err)
 		return
 	}
 	gateway := util.GetGatewayById(r.Context(), uint64(gatewayIdInt))
@@ -31,7 +31,7 @@ func GatewayRedirectEntrance(r *ghttp.Request) {
 
 	gatewayIdInt, err := strconv.Atoi(gatewayId)
 	if err != nil {
-		g.Log().Errorf(r.Context(), "GatewayRedirectEntrance panic url:%s gatewayId: %s err:%s", r.GetUrl(), gatewayId, err)
+		g.Log().Errorf(r.Context(), "GatewayRedirectEntrance panic url:%s gatewayId: %s err:%s", utility.SanitizeURLForLog(r.GetUrl()), gatewayId, err)
 		return
 	}
 	gateway := util.GetGatewayById(r.Context(), uint64(gatewayIdInt))
@@ -86,7 +86,7 @@ func GatewayPaymentMethodRedirectEntrance(r *ghttp.Request) {
 	gatewayId := r.Get("gatewayId").String()
 	gatewayIdInt, err := strconv.Atoi(gatewayId)
 	if err != nil {
-		g.Log().Errorf(r.Context(), "GatewayRedirectEntrance panic url:%s gatewayId: %s err:%s", r.GetUrl(), gatewayId, err)
+		g.Log().Errorf(r.Context(), "GatewayRedirectEntrance panic url:%s gatewayId: %s err:%s", utility.SanitizeURLForLog(r.GetUrl()), gatewayId, err)
 		return
 	}
 	gateway := util.GetGatewayById(r.Context(), uint64(gatewayIdInt))

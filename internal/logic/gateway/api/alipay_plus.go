@@ -117,9 +117,9 @@ func (c AlipayPlus) GatewayTest(ctx context.Context, req *_interface.GatewayTest
 	execute, err := client.Execute(payRequest)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call error %s", err))
 	response := execute.(*responsePay.AlipayPayResponse)
-	g.Log().Debugf(ctx, "responseJson :%s", utility.MarshalToJsonString(response))
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(utility.MarshalToJsonString(response)))
 	utility.Assert(len(response.NormalUrl) > 0, "invalid keys, NormalUrl is nil")
-	g.Log().Infof(ctx, "Redirect Url:%s", response.NormalUrl)
+	g.Log().Infof(ctx, "Redirect Url:%s", utility.SanitizeURLForLog(response.NormalUrl))
 	return "https://api.unibee.top/oss/file/d76q5bxsotbt0uzajb.png", consts.GatewayTypeAlipayPlus, nil
 }
 
@@ -267,7 +267,7 @@ func (c AlipayPlus) GatewayNewPayment(ctx context.Context, gateway *entity.Merch
 	log.SaveChannelHttpLog("GatewayNewPayment", utility.MarshalToJsonString(payRequest), utility.MarshalToJsonString(execute), err, "AlipayPlusNewPayment", nil, gateway)
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call error %s", err))
 	response := execute.(*responsePay.AlipayPayResponse)
-	g.Log().Debugf(ctx, "responseJson :%s", utility.MarshalToJsonString(response))
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(utility.MarshalToJsonString(response)))
 	utility.Assert(len(response.NormalUrl) > 0, fmt.Sprintf("invalid keys, NormalUrl is nil,%s %s", response.Result.ResultCode, response.Result.ResultMessage))
 	var status consts.PaymentStatusEnum = consts.PaymentCreated
 	gatewayPaymentId := response.PaymentId

@@ -106,13 +106,13 @@ func (s *SMiddleware) ResponseHandler(r *ghttp.Request) {
 	if len(customCtx.UserAgent) > 0 && strings.Contains(customCtx.UserAgent, "OpenAPI") {
 		customCtx.IsOpenApiCall = true
 	}
-	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s][%s] IsOpenApi:%v TokenPresent:%t Body:%s", customCtx.ClientIdentity, customCtx.RequestId, customCtx.Language, r.Method, r.GetUrl(), customCtx.IsOpenApiCall, customCtx.TokenString != "", sanitizeRequestBodyForLog(r.GetBodyString())))
+	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s][%s] IsOpenApi:%v TokenPresent:%t Body:%s", customCtx.ClientIdentity, customCtx.RequestId, customCtx.Language, r.Method, utility.SanitizeURLForLog(r.GetUrl()), customCtx.IsOpenApiCall, customCtx.TokenString != "", sanitizeRequestBodyForLog(r.GetBodyString())))
 
 	utility.Try(r.Middleware.Next, func(err interface{}) {
-		g.Log().Errorf(r.Context(), "[Request][%s][%s][%s][%s] Global_Exception Panic Body:%s Error:%v", customCtx.ClientIdentity, customCtx.RequestId, r.Method, r.GetUrl(), sanitizeRequestBodyForLog(r.GetBodyString()), err)
+		g.Log().Errorf(r.Context(), "[Request][%s][%s][%s][%s] Global_Exception Panic Body:%s Error:%v", customCtx.ClientIdentity, customCtx.RequestId, r.Method, utility.SanitizeURLForLog(r.GetUrl()), sanitizeRequestBodyForLog(r.GetBodyString()), err)
 		return
 	})
-	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s] MerchantId:%d", customCtx.ClientIdentity, customCtx.RequestId, r.Method, r.GetUrl(), customCtx.MerchantId))
+	g.Log().Info(r.Context(), fmt.Sprintf("[Request][%s][%s][%s][%s] MerchantId:%d", customCtx.ClientIdentity, customCtx.RequestId, r.Method, utility.SanitizeURLForLog(r.GetUrl()), customCtx.MerchantId))
 
 	var (
 		err             = r.GetError()
@@ -129,7 +129,7 @@ func (s *SMiddleware) ResponseHandler(r *ghttp.Request) {
 		if code == gcode.CodeNil {
 			code = gcode.CodeInternalError
 		}
-		g.Log().Errorf(r.Context(), "Global_exception requestId:%s url: %s params:%s code:%d error:%s", context.Context().Get(r.Context()).RequestId, r.GetUrl(), sanitizeRequestBodyForLog(r.GetBodyString()), code.Code(), err.Error())
+		g.Log().Errorf(r.Context(), "Global_exception requestId:%s url: %s params:%s code:%d error:%s", context.Context().Get(r.Context()).RequestId, utility.SanitizeURLForLog(r.GetUrl()), sanitizeRequestBodyForLog(r.GetBodyString()), code.Code(), err.Error())
 		r.Response.ClearBuffer() // inner panic will contain json data，need clean
 
 		message := err.Error()
@@ -194,7 +194,7 @@ func (s *SMiddleware) MerchantHandler(r *ghttp.Request) {
 		}
 
 		customCtx.Token = jwt.ParsePortalToken(customCtx.TokenString)
-		g.Log().Debugf(r.Context(), "MerchantHandler parsed token for request path: %s", r.GetUrl())
+		g.Log().Debugf(r.Context(), "MerchantHandler parsed token for request path: %s", utility.SanitizeURLForLog(r.GetUrl()))
 
 		if customCtx.Token.TokenType == jwt.TOKENTYPEMERCHANTMember {
 			member := query.GetMerchantMemberById(r.Context(), customCtx.Token.Id)
@@ -359,16 +359,16 @@ func (s *SMiddleware) UserPortalApiHandler(r *ghttp.Request) {
 		}
 
 		customCtx.Token = jwt.ParsePortalToken(customCtx.TokenString)
-		g.Log().Debugf(r.Context(), "MerchantHandler parsed token for request path: %s", r.GetUrl())
+		g.Log().Debugf(r.Context(), "MerchantHandler parsed token for request path: %s", utility.SanitizeURLForLog(r.GetUrl()))
 		if customCtx.Token.TokenType == jwt.TOKENTYPEUSER {
 			userAccount := query.GetUserAccountById(r.Context(), customCtx.Token.Id)
 			if userAccount == nil {
-				g.Log().Infof(r.Context(), "MerchantHandler user not found :%v", utility.MarshalToJsonString(customCtx.Token))
+				g.Log().Infof(r.Context(), "MerchantHandler user not found :%v", requestLogTokenSummary(customCtx.Token))
 				_interface.JsonRedirectExit(r, 61, "account not found", s.LoginUrl)
 				r.Exit()
 				return
 			} else if userAccount.Status == 2 {
-				g.Log().Infof(r.Context(), "MerchantHandler user has suspend :%v", utility.MarshalToJsonString(customCtx.Token))
+				g.Log().Infof(r.Context(), "MerchantHandler user has suspend :%v", requestLogTokenSummary(customCtx.Token))
 				_interface.JsonRedirectExit(r, 61, "Your account has been suspended. Please contact billing admin for further assistance.", s.LoginUrl)
 				r.Exit()
 				return

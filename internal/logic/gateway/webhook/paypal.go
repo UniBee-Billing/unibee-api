@@ -278,7 +278,7 @@ func (p PaypalWebhook) GatewayWebhook(r *ghttp.Request, gateway *entity.Merchant
 	}
 	var eventType = ""
 	if strings.Compare(signature.VerificationStatus, "SUCCESS") == 0 {
-		g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", jsonData.String())
+		g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", utility.SanitizeJSONForLog(jsonData.String()))
 		eventType = jsonData.Get("event_type").String()
 		var responseBack = http.StatusOK
 		switch eventType {

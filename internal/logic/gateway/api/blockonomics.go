@@ -733,10 +733,10 @@ func SendBlockonomicsRequest(ctx context.Context, apiKey string, method string, 
 		"Authorization": "Bearer " + apiKey,
 	}
 
-	g.Log().Debugf(ctx, "\nBlockonomics_Start %s %s %s\n", method, fullUrl, apiKey)
+	g.Log().Debugf(ctx, "\nBlockonomics_Start %s %s %s\n", method, utility.SanitizeURLForLog(fullUrl), "REDACTED")
 
 	response, err := utility.SendRequest(fullUrl, method, body, headers)
-	g.Log().Debugf(ctx, "\nBlockonomics_End %s %s response: %s error %s\n", method, fullUrl, response, err)
+	g.Log().Debugf(ctx, "\nBlockonomics_End %s %s response: %s error_type %T\n", method, utility.SanitizeURLForLog(fullUrl), utility.SanitizeJSONForLog(string(response)), err)
 
 	if err != nil {
 		return nil, err

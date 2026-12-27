@@ -1,7 +1,6 @@
 package config
 
 import (
-	"fmt"
 	"github.com/nacos-group/nacos-sdk-go/clients"
 	"github.com/nacos-group/nacos-sdk-go/common/constant"
 	"github.com/nacos-group/nacos-sdk-go/vo"
@@ -41,12 +40,7 @@ func GetNacosConfig(ip string, port uint64, namespace string, group string, data
 	}
 
 	err = yaml.Unmarshal([]byte(content), GetConfigInstance())
-	if err != nil {
-		fmt.Println("Error unmarshalling YAML:", err)
-	} else {
-		fmt.Printf(`Nacos Sync Config: %+v`, GetConfigInstance())
-		fmt.Println("")
-	}
+	printNacosConfigLoadResult(err)
 
 	return content, err
 }

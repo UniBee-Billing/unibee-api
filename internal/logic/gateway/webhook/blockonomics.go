@@ -15,6 +15,7 @@ import (
 	handler2 "unibee/internal/logic/payment/handler"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
+	"unibee/utility"
 
 	"github.com/gogf/gf/v2/encoding/gjson"
 	"github.com/gogf/gf/v2/frame/g"
@@ -64,7 +65,7 @@ func (b BlockonomicsWebhook) GatewayWebhook(r *ghttp.Request, gateway *entity.Me
 	if r.Method == "POST" && len(r.GetBody()) > 0 {
 		jsonData, err = r.GetJson()
 		if err != nil {
-			g.Log().Errorf(r.Context(), "Webhook Gateway:%s, Failed to parse webhook body:%s error: %s\n", gateway.GatewayName, r.GetBody(), err.Error())
+			g.Log().Errorf(r.Context(), "Webhook Gateway:%s, Failed to parse webhook body", gateway.GatewayName)
 			r.Response.WriteHeader(http.StatusBadRequest)
 		} else {
 			gatewayPaymentId = jsonData.Get("addr").String()
@@ -85,7 +86,7 @@ func (b BlockonomicsWebhook) GatewayWebhook(r *ghttp.Request, gateway *entity.Me
 		_ = jsonData.Set("value", amount)
 	}
 
-	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", jsonData.String())
+	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", utility.SanitizeJSONForLog(jsonData.String()))
 
 	var payment *entity.Payment
 	if gatewayPaymentId != "" {
