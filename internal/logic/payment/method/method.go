@@ -24,6 +24,7 @@ type NewPaymentMethodInternalReq struct {
 }
 
 func NewPaymentMethod(ctx context.Context, req *NewPaymentMethodInternalReq) (url string, paymentMethod *bean.PaymentMethod) {
+	assertPaymentMethodUser(ctx, req.MerchantId, req.UserId)
 	merchant := query.GetMerchantById(ctx, req.MerchantId)
 	utility.Assert(merchant != nil, "merchant not found")
 	utility.Assert(req.GatewayId > 0, "invalid gatewayId")
@@ -58,6 +59,7 @@ func NewPaymentMethod(ctx context.Context, req *NewPaymentMethodInternalReq) (ur
 }
 
 func DeletePaymentMethod(ctx context.Context, merchantId uint64, userId uint64, gatewayId uint64, paymentMethodId string) error {
+	assertPaymentMethodUser(ctx, merchantId, userId)
 	merchant := query.GetMerchantById(ctx, merchantId)
 	utility.Assert(merchant != nil, "merchant not found")
 	utility.Assert(gatewayId > 0, "invalid gatewayId")
@@ -76,6 +78,7 @@ type PaymentMethodListInternalReq struct {
 }
 
 func QueryPaymentMethodList(ctx context.Context, req *PaymentMethodListInternalReq) []*bean.PaymentMethod {
+	assertPaymentMethodUser(ctx, req.MerchantId, req.UserId)
 	merchant := query.GetMerchantById(ctx, req.MerchantId)
 	utility.Assert(merchant != nil, "merchant not found")
 	if req.GatewayId <= 0 {
@@ -87,6 +90,7 @@ func QueryPaymentMethodList(ctx context.Context, req *PaymentMethodListInternalR
 	var gatewayPaymentId string
 	if len(req.PaymentId) > 0 {
 		one := query.GetPaymentByPaymentId(ctx, req.PaymentId)
+		assertPaymentMethodPaymentOwner(one, req.MerchantId, req.UserId, req.GatewayId)
 		if one != nil {
 			gatewayPaymentId = one.GatewayPaymentId
 		}
@@ -124,6 +128,7 @@ func QueryPaymentMethodList(ctx context.Context, req *PaymentMethodListInternalR
 }
 
 func QueryPaymentMethod(ctx context.Context, merchantId uint64, userId uint64, gatewayId uint64, gatewayPaymentMethodId string) *bean.PaymentMethod {
+	assertPaymentMethodUser(ctx, merchantId, userId)
 	merchant := query.GetMerchantById(ctx, merchantId)
 	utility.Assert(merchant != nil, "merchant not found")
 	utility.Assert(gatewayId > 0, "invalid gatewayId")

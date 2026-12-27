@@ -172,7 +172,9 @@ func DeleteMerchantMetric(ctx context.Context, merchantId uint64, metricId uint6
 func HardDeleteMerchantMetric(ctx context.Context, merchantId uint64, metricId uint64) error {
 	utility.Assert(merchantId > 0, "invalid merchantId")
 	utility.Assert(metricId > 0, "invalid metricId")
-	_, err := dao.MerchantMetric.Ctx(ctx).Where(dao.MerchantMetric.Columns().Id, metricId).Delete()
+	_, err := dao.MerchantMetric.Ctx(ctx).
+		Where(dao.MerchantMetric.Columns().MerchantId, merchantId).
+		Where(dao.MerchantMetric.Columns().Id, metricId).Delete()
 	return err
 }
 

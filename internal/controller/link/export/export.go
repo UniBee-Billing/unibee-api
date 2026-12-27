@@ -52,7 +52,7 @@ func LinkExportEntry(r *ghttp.Request) {
 		r.Response.Writeln("Task not found")
 		return
 	}
-	if merchantAccount == nil || one.MemberId != merchantAccount.Id {
+	if merchantAccount == nil || !taskBelongsToMerchantMember(one, merchantAccount.MerchantId, merchantAccount.Id) {
 		r.Response.Writeln("Not Your Task")
 		return
 	}
