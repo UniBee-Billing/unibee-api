@@ -34,6 +34,10 @@ func LinkExportEntry(r *ghttp.Request) {
 		return
 	}
 	merchantAccount := query.GetMerchantMemberById(r.Context(), token.Id)
+	if isMerchantMemberSuspended(merchantAccount) {
+		r.Response.Writeln("Your account has been suspended. Please contact billing admin for further assistance.")
+		return
+	}
 
 	taskId := r.Get("taskId").Int64()
 	if taskId <= 0 {

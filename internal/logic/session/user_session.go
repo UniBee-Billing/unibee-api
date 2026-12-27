@@ -46,7 +46,7 @@ func NewUserSession(ctx context.Context, merchantId uint64, userId uint64, retur
 	utility.Assert(one != nil && one.MerchantId == merchantId, "user not found")
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	// create user session
-	ss := utility.GenerateRandomAlphanumeric(40)
+	ss := utility.GenerateSecureRandomAlphanumeric(40)
 	_, err = g.Redis().Set(ctx, ss, one.Id)
 	utility.AssertError(err, "Server Error")
 	_, err = g.Redis().Expire(ctx, ss, config.GetConfigInstance().Auth.Login.Expire)
@@ -89,7 +89,7 @@ func NewUserPortalSession(ctx context.Context, merchantId uint64, req *session.N
 	utility.Assert(one != nil, "Server Error")
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	// create user session
-	ss := utility.GenerateRandomAlphanumeric(40)
+	ss := utility.GenerateSecureRandomAlphanumeric(40)
 	_, err = g.Redis().Set(ctx, ss, one.Id)
 	utility.AssertError(err, "Server Error")
 	_, err = g.Redis().Expire(ctx, ss, config.GetConfigInstance().Auth.Login.Expire*60)

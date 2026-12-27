@@ -27,7 +27,7 @@ func NewMemberSession(ctx context.Context, memberId int64, returnUrl string) (se
 	utility.Assert(one != nil, "Invalid Session, Member Not Found")
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	// create user session
-	session = utility.GenerateRandomAlphanumeric(40)
+	session = utility.GenerateSecureRandomAlphanumeric(40)
 	_, err = g.Redis().Set(ctx, fmt.Sprintf("MemberSessionKey:%s", session), one.Id)
 	utility.AssertError(err, "Server Error")
 	_, err = g.Redis().Expire(ctx, fmt.Sprintf("MemberSessionKey:%s", session), config.GetConfigInstance().Auth.Login.Expire*60)
@@ -136,11 +136,11 @@ func ChangeMerchantMemberPassword(ctx context.Context, email string, oldPassword
 
 func UpdateMemberRole(ctx context.Context, merchantId uint64, memberId uint64, roleIds []uint64) error {
 	member := query.GetMerchantMemberById(ctx, memberId)
-	utility.Assert(member != nil, "member not found")
+	utility.Assert(member != nil && member.MerchantId == merchantId, "member not found")
 	utility.Assert(strings.Compare(member.Role, "Owner") != 0, "Can't Update Owner's Role")
 	for _, roleId := range roleIds {
 		role := query.GetRoleById(ctx, roleId)
-		utility.Assert(role != nil, "roleId "+strconv.FormatUint(roleId, 10)+" not found")
+		utility.Assert(bean.IsMerchantRoleActiveForMerchant(role, merchantId), "roleId "+strconv.FormatUint(roleId, 10)+" not found")
 	}
 	_, err := dao.MerchantMember.Ctx(ctx).Data(g.Map{
 		dao.MerchantMember.Columns().Role:      utility.MarshalToJsonString(roleIds),
@@ -196,10 +196,10 @@ func AddMerchantMember(ctx context.Context, merchantId uint64, email string, fir
 	}
 	for _, roleId := range roleIds {
 		role := query.GetRoleById(ctx, roleId)
-		utility.Assert(role != nil, "roleId "+strconv.FormatUint(roleId, 10)+" not found")
+		utility.Assert(bean.IsMerchantRoleActiveForMerchant(role, merchantId), "roleId "+strconv.FormatUint(roleId, 10)+" not found")
 	}
 
-	oneTimePasswdResetSecret := fmt.Sprintf("mmtpr%s", utility.GenerateRandomAlphanumeric(40))
+	oneTimePasswdResetSecret := fmt.Sprintf("mmtpr%s", utility.GenerateSecureRandomAlphanumeric(40))
 	one = &entity.MerchantMember{
 		MerchantId:          merchantId,
 		Email:               email,

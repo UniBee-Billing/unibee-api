@@ -115,7 +115,7 @@ func GenerateRandomOpenApiKey(length int) (string, error) {
 	key := make([]byte, length)
 
 	// Read random bytes from crypto/rand into the byte slice
-	_, err := rand.Read(key)
+	_, err := cryptorand.Read(key)
 	if err != nil {
 		return "", err
 	}

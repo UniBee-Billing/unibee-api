@@ -50,3 +50,8 @@ type MerchantRolePermission struct {
 	Group       string   `json:"group"           description:"Group"`             // group
 	Permissions []string `json:"permissions"           description:"Permissions"` // group
 }
+
+// IsMerchantRoleActiveForMerchant excludes foreign and deleted role bindings.
+func IsMerchantRoleActiveForMerchant(role *entity.MerchantRole, merchantId uint64) bool {
+	return role != nil && merchantId > 0 && role.MerchantId == merchantId && role.IsDeleted == 0
+}
