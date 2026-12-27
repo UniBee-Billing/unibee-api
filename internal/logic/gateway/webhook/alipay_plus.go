@@ -14,6 +14,7 @@ import (
 	handler2 "unibee/internal/logic/payment/handler"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
+	"unibee/utility"
 )
 
 type AlipayPlusWebhook struct {
@@ -35,7 +36,7 @@ func (c AlipayPlusWebhook) GatewayWebhook(r *ghttp.Request, gateway *entity.Merc
 		r.Response.WriteHeader(http.StatusBadRequest) // Return a 400 error on a bad signature
 		return
 	}
-	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", jsonData.String())
+	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", utility.SanitizeJSONForLog(jsonData.String()))
 	var responseBack = http.StatusOK
 	if jsonData.Contains("paymentId") {
 		err = ProcessPaymentWebhook(r.Context(), jsonData.Get("paymentRequestId").String(), jsonData.Get("paymentId").String(), gateway)

@@ -77,12 +77,12 @@ func (c UnitPay) GatewayTest(ctx context.Context, req *_interface.GatewayTestReq
 	param["signature"] = getUnitPayFormSignature(fmt.Sprintf("%v", param["account"]), fmt.Sprintf("%v", param["currency"]), fmt.Sprintf("%v", param["desc"]), fmt.Sprintf("%v", param["sum"]), req.Secret)
 	responseJson, err := SendUnitPayPaymentRequest(ctx, req.Secret, "GET", urlPath, param, config.GetConfigInstance().IsProd())
 	utility.Assert(err == nil, fmt.Sprintf("invalid keys,  call error %s", err))
-	g.Log().Infof(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Infof(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	utility.Assert(responseJson.Contains("result.paymentId"), "invalid keys, paymentId is nil")
 	utility.Assert(responseJson.Contains("result.redirectUrl"), "invalid keys, redirectUrl is nil")
 	redirectUrl, err := url.PathUnescape(responseJson.Get("result.redirectUrl").String())
 	utility.Assert(err == nil, "invalid keys, invalid redirectUrl")
-	g.Log().Debugf(ctx, "redirectUrl: %s", redirectUrl)
+	g.Log().Debugf(ctx, "redirectUrl: %s", utility.SanitizeURLForLog(redirectUrl))
 	return "http://unibee.top/files/invoice/changelly.png", consts.GatewayTypeCrypto, nil
 }
 
@@ -186,7 +186,7 @@ func (c UnitPay) GatewayNewPayment(ctx context.Context, gateway *entity.Merchant
 	if responseJson.Contains("error") && responseJson.Contains("error.message") {
 		return nil, gerror.New(fmt.Sprintf("invalid request, %s", responseJson.Get("error.message")))
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 	if !responseJson.Contains("result.paymentId") {
 		return nil, gerror.New(fmt.Sprintf("invalid request, paymentId is nil, %s", responseJson.Get("error.message")))
 	}
@@ -226,7 +226,7 @@ func (c UnitPay) GatewayPaymentDetail(ctx context.Context, gateway *entity.Merch
 	if err != nil {
 		return nil, err
 	}
-	g.Log().Infof(ctx, "GatewayPaymentDetail paymentId:%s responseJson :%s", payment.PaymentId, responseJson.String())
+	g.Log().Infof(ctx, "GatewayPaymentDetail paymentId:%s responseJson :%s", payment.PaymentId, utility.SanitizeJSONForLog(responseJson.String()))
 
 	return parseUnitPayPayment(responseJson), nil
 }
@@ -298,7 +298,7 @@ func (c UnitPay) GatewayRefund(ctx context.Context, gateway *entity.MerchantGate
 			Reason:          responseJson.Get("error.message").String(),
 		}, nil
 	}
-	g.Log().Debugf(ctx, "responseJson :%s", responseJson.String())
+	g.Log().Debugf(ctx, "responseJson :%s", utility.SanitizeJSONForLog(responseJson.String()))
 
 	return &gateway_bean.GatewayPaymentRefundResp{
 		GatewayRefundId: createPaymentRefundContext.Payment.GatewayPaymentId,
@@ -374,7 +374,7 @@ func SendUnitPayPaymentRequest(ctx context.Context, privateKey string, method st
 	jsonData, err := gjson.Marshal(param)
 	jsonString := string(jsonData)
 	utility.Assert(err == nil, fmt.Sprintf("json format error %s param %s", err, param))
-	g.Log().Debugf(ctx, "\nUnitPay_Start %s %s %s\n", method, urlPath, jsonString)
+	g.Log().Debugf(ctx, "\nUnitPay_Start %s %s %s\n", method, utility.SanitizeURLForLog(urlPath), utility.SanitizeJSONForLog(jsonString))
 	body := []byte(jsonString)
 	paramPath := ""
 	for k, v := range param {
@@ -390,12 +390,12 @@ func SendUnitPayPaymentRequest(ctx context.Context, privateKey string, method st
 	}
 	urlPath = fmt.Sprintf("%s&%s", urlPath, paramPath)
 	response, err := utility.SendRequest("https://unitpay.ru"+urlPath, method, body, headers)
-	g.Log().Debugf(ctx, "\nUnitPay_End %s %s response: %s error %s\n", method, "https://unitpay.ru"+urlPath, string(response), err)
+	g.Log().Debugf(ctx, "\nUnitPay_End %s %s response: %s error_type %T\n", method, utility.SanitizeURLForLog("https://unitpay.ru"+urlPath), utility.SanitizeJSONForLog(string(response)), err)
 	if err != nil {
 		return nil, err
 	}
 	responseJson, err := gjson.LoadJson(string(response))
-	g.Log().Debugf(ctx, "\nUnitPay_End %s %s decodeResponse: %s error %s\n", method, "https://unitpay.ru"+urlPath, responseJson, err)
+	g.Log().Debugf(ctx, "\nUnitPay_End %s %s decodeResponse: %s error_type %T\n", method, utility.SanitizeURLForLog("https://unitpay.ru"+urlPath), utility.SanitizeJSONForLog(utility.MarshalToJsonString(responseJson)), err)
 	if err != nil {
 		return nil, err
 	}
@@ -404,8 +404,6 @@ func SendUnitPayPaymentRequest(ctx context.Context, privateKey string, method st
 
 func getUnitPayFormSignature(account, currency, desc, sum, secretKey string) string {
 	hashStr := account + "{up}" + currency + "{up}" + desc + "{up}" + sum + "{up}" + secretKey
-	g.Log().Debugf(context.Background(), "UnitPay_Start before decode signature: %s \n", hashStr)
 	hash := sha256.Sum256([]byte(hashStr))
-	g.Log().Debugf(context.Background(), "UnitPay_Start after decode signature: %s \n", hex.EncodeToString(hash[:]))
 	return hex.EncodeToString(hash[:])
 }

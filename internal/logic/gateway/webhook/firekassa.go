@@ -239,8 +239,7 @@ func (f FireKassaWebhook) verifyWebhookSignature(r *ghttp.Request, gateway *enti
 	isValid := signature == expectedSignature
 
 	if !isValid {
-		g.Log().Warningf(r.Context(), "FireKassa webhook signature verification failed. Expected: %s, Received: %s", expectedSignature, signature)
-		g.Log().Debugf(r.Context(), "FireKassa webhook signature string: %s", signString)
+		g.Log().Warningf(r.Context(), "FireKassa webhook signature verification failed gateway_id=%d", gateway.Id)
 	}
 
 	return isValid

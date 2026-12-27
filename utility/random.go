@@ -78,7 +78,7 @@ func CreateInvoiceId() string {
 }
 
 func CreateInvoiceSt() string {
-	return fmt.Sprintf("iv%s%s", JodaTimePrefix(), GenerateRandomAlphanumeric(30))
+	return fmt.Sprintf("iv%s%s", JodaTimePrefix(), GenerateSecureRandomAlphanumeric(30))
 }
 
 func CreatePendingUpdateId() string {

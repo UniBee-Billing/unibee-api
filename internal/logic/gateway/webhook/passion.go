@@ -14,6 +14,7 @@ import (
 	handler2 "unibee/internal/logic/payment/handler"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
+	"unibee/utility"
 )
 
 type PayssionWebhook struct {
@@ -35,7 +36,7 @@ func (c PayssionWebhook) GatewayWebhook(r *ghttp.Request, gateway *entity.Mercha
 		r.Response.WriteHeader(http.StatusBadRequest) // Return a 400 error on a bad signature
 		return
 	}
-	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", jsonData.String())
+	g.Log().Info(r.Context(), "Receive_Webhook_Channel:", gateway.GatewayName, " hook:", utility.SanitizeJSONForLog(jsonData.String()))
 	var responseBack = http.StatusOK
 	if jsonData.Contains("transaction_id") {
 		err = ProcessPaymentWebhook(r.Context(), jsonData.Get("order_id").String(), jsonData.Get("transaction_id").String(), gateway)

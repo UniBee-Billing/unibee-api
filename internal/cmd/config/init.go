@@ -136,7 +136,7 @@ func Init() {
 	SetupDefaultConfigs(ctx)
 
 	// Configuration may contain credentials. Do not dump it to stdout.
-	fmt.Printf("Configuration loaded for env=%s mode=%s\n", GetConfigInstance().Env, GetConfigInstance().Mode)
+	printConfigStartupSummary()
 }
 
 type Nacos struct {
