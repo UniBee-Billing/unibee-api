@@ -96,8 +96,16 @@ func (s Stripe) GatewayUserDeAttachPaymentMethodQuery(ctx context.Context, gatew
 	utility.Assert(gateway != nil, "gateway not found")
 	stripe.Key = gateway.GatewaySecret
 	s.setUnibeeAppInfo()
+	methodParams := &stripe.PaymentMethodParams{}
+	method, err := paymentmethod.Client{B: stripe.GetBackend(stripe.APIBackend), Key: gateway.GatewaySecret}.Get(gatewayPaymentMethod, methodParams)
+	if err != nil {
+		return nil, err
+	}
+	if err = checkStripePaymentMethodOwner(ctx, gateway, userId, method); err != nil {
+		return nil, err
+	}
 	params := &stripe.PaymentMethodDetachParams{}
-	_, err = paymentmethod.Detach(gatewayPaymentMethod, params)
+	_, err = paymentmethod.Client{B: stripe.GetBackend(stripe.APIBackend), Key: gateway.GatewaySecret}.Detach(gatewayPaymentMethod, params)
 	if err != nil {
 		return nil, err
 	}
@@ -142,6 +150,16 @@ func (s Stripe) GatewayUserPaymentMethodListQuery(ctx context.Context, gateway *
 	if len(req.GatewayPaymentMethodId) > 0 {
 		params := &stripe.PaymentMethodParams{}
 		paymentMethod, err := paymentmethod.Get(req.GatewayPaymentMethodId, params)
+		// Customer-facing single-method reads must match the local customer.
+		// Payment-status parsing also reads methods without a user scope.
+		if req.UserId > 0 {
+			if err != nil {
+				return nil, err
+			}
+			if err = checkStripePaymentMethodOwner(ctx, gateway, req.UserId, paymentMethod); err != nil {
+				return nil, err
+			}
+		}
 		if err == nil {
 			if paymentMethod.Type == stripe.PaymentMethodTypeCard {
 				data := gjson.New(nil)

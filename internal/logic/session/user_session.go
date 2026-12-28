@@ -14,10 +14,57 @@ import (
 	"unibee/utility"
 )
 
+const userSessionRedisPrefix = "UserPortalSession:"
+
+func userSessionRedisKey(session string) string {
+	return userSessionRedisPrefix + session
+}
+
+func validUserSessionFormat(session string) bool {
+	if len(session) != 40 {
+		return false
+	}
+	for _, c := range session {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func storeUserSession(ctx context.Context, session string, userId uint64, ttl int64, returnUrl, cancelUrl string) {
+	key := userSessionRedisKey(session)
+	_, err := g.Redis().Set(ctx, key, userId)
+	utility.AssertError(err, "Server Error")
+	_, err = g.Redis().Expire(ctx, key, ttl)
+	utility.AssertError(err, "Server Error")
+	for _, item := range []struct{ suffix, value string }{{"_returnUrl", returnUrl}, {"_cancelUrl", cancelUrl}} {
+		if len(item.value) > 0 {
+			_, err = g.Redis().Set(ctx, key+item.suffix, item.value)
+			utility.AssertError(err, "Server Error")
+			_, err = g.Redis().Expire(ctx, key+item.suffix, ttl)
+			utility.AssertError(err, "Server Error")
+		}
+	}
+}
+
 func UserSessionTransfer(ctx context.Context, session string) (*entity.UserAccount, string, string) {
 	utility.Assert(len(session) > 0, "Session Is Nil")
-	id, err := g.Redis().Get(ctx, session)
+	utility.Assert(validUserSessionFormat(session), "Invalid Session")
+	key := userSessionRedisKey(session)
+	id, err := g.Redis().Get(ctx, key)
 	utility.AssertError(err, "System Error")
+	// Keep existing tickets readable without renewing or consuming them.
+	if id == nil || id.IsNil() {
+		key = session
+		id, err = g.Redis().Get(ctx, key)
+		utility.AssertError(err, "System Error")
+		if id != nil && !id.IsNil() && !id.IsEmpty() {
+			ttl, ttlErr := g.Redis().Do(ctx, "PTTL", key)
+			utility.AssertError(ttlErr, "System Error")
+			utility.Assert(ttl != nil && ttl.Int64() > 0, "Session Expired")
+		}
+	}
 	utility.Assert(id != nil && !id.IsNil() && !id.IsEmpty(), "Session Expired")
 	utility.Assert(len(id.String()) > 0, "Invalid Session")
 	userId, err := strconv.Atoi(id.String())
@@ -26,12 +73,12 @@ func UserSessionTransfer(ctx context.Context, session string) (*entity.UserAccou
 	utility.Assert(one != nil, "Invalid Session, User Not Found")
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	var returnUrl = ""
-	returnData, err := g.Redis().Get(ctx, session+"_returnUrl")
+	returnData, err := g.Redis().Get(ctx, key+"_returnUrl")
 	if err == nil {
 		returnUrl = returnData.String()
 	}
 	var cancelUrl = ""
-	cancelUrlData, err := g.Redis().Get(ctx, session+"_cancelUrl")
+	cancelUrlData, err := g.Redis().Get(ctx, key+"_cancelUrl")
 	if err == nil {
 		cancelUrl = cancelUrlData.String()
 	}
@@ -47,22 +94,7 @@ func NewUserSession(ctx context.Context, merchantId uint64, userId uint64, retur
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	// create user session
 	ss := utility.GenerateSecureRandomAlphanumeric(40)
-	_, err = g.Redis().Set(ctx, ss, one.Id)
-	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Expire(ctx, ss, config.GetConfigInstance().Auth.Login.Expire)
-	utility.AssertError(err, "Server Error")
-	if len(returnUrl) > 0 {
-		_, err = g.Redis().Set(ctx, ss+"_returnUrl", returnUrl)
-		utility.AssertError(err, "Server Error")
-		_, err = g.Redis().Expire(ctx, ss+"_returnUrl", config.GetConfigInstance().Auth.Login.Expire)
-		utility.AssertError(err, "Server Error")
-	}
-	if len(cancelUrl) > 0 {
-		_, err = g.Redis().Set(ctx, ss+"_cancelUrl", cancelUrl)
-		utility.AssertError(err, "Server Error")
-		_, err = g.Redis().Expire(ctx, ss+"_cancelUrl", config.GetConfigInstance().Auth.Login.Expire)
-		utility.AssertError(err, "Server Error")
-	}
+	storeUserSession(ctx, ss, one.Id, config.GetConfigInstance().Auth.Login.Expire, returnUrl, cancelUrl)
 
 	token, err := jwt.CreatePortalToken(jwt.TOKENTYPEUSER, one.MerchantId, one.Id, one.Email, one.Language)
 	fmt.Println("logged-in, save email/id in token: ", one.Email, "/", one.Id)
@@ -90,22 +122,7 @@ func NewUserPortalSession(ctx context.Context, merchantId uint64, req *session.N
 	utility.Assert(one.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
 	// create user session
 	ss := utility.GenerateSecureRandomAlphanumeric(40)
-	_, err = g.Redis().Set(ctx, ss, one.Id)
-	utility.AssertError(err, "Server Error")
-	_, err = g.Redis().Expire(ctx, ss, config.GetConfigInstance().Auth.Login.Expire*60)
-	utility.AssertError(err, "Server Error")
-	if len(req.ReturnUrl) > 0 {
-		_, err = g.Redis().Set(ctx, ss+"_returnUrl", req.ReturnUrl)
-		utility.AssertError(err, "Server Error")
-		_, err = g.Redis().Expire(ctx, ss+"_returnUrl", config.GetConfigInstance().Auth.Login.Expire*60)
-		utility.AssertError(err, "Server Error")
-	}
-	if len(req.CancelUrl) > 0 {
-		_, err = g.Redis().Set(ctx, ss+"_cancelUrl", req.CancelUrl)
-		utility.AssertError(err, "Server Error")
-		_, err = g.Redis().Expire(ctx, ss+"_cancelUrl", config.GetConfigInstance().Auth.Login.Expire*60)
-		utility.AssertError(err, "Server Error")
-	}
+	storeUserSession(ctx, ss, one.Id, config.GetConfigInstance().Auth.Login.Expire*60, req.ReturnUrl, req.CancelUrl)
 
 	token, err := jwt.CreatePortalToken(jwt.TOKENTYPEUSER, one.MerchantId, one.Id, req.Email, one.Language)
 	fmt.Println("logged-in, save email/id in token: ", req.Email, "/", one.Id)
