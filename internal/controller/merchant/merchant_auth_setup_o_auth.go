@@ -27,18 +27,11 @@ func (c *ControllerAuth) SetupOAuth(ctx context.Context, req *auth.SetupOAuthReq
 	// 3. Validate email format and match with token
 	utility.Assert(utility.IsEmailValid(req.Email), "Invalid email format")
 
-	// 4. Validate setup token
-	// TODO: Implement setup token validation logic
-	// This should verify the setup token is valid and not expired
-	// For now, we'll skip this validation
-
 	// 5. Find merchant member
 	merchantMember := query.GetMerchantMemberByEmail(ctx, req.Email)
 	utility.Assert(merchantMember != nil, "Account not found")
 	utility.Assert(merchantMember.TotpValidatorSecret == req.SetupToken, "Invalid setupToken")
-
-	// 6. Validate account status
-	utility.Assert(merchantMember.Status != 2, "Your account has been suspended. Please contact billing admin for further assistance.")
+	assertMemberCanInitializeInvitation(merchantMember, req.SetupToken)
 
 	// 8. Link OAuth account
 	member.UpdateMemberAuthJsProvider(ctx, merchantMember.Id, authJsClaims)
