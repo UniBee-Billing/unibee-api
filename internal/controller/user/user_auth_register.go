@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"unibee/api/bean"
 	"unibee/api/user/auth"
 	"unibee/internal/cmd/i18n"
@@ -20,13 +19,11 @@ import (
 	"unibee/internal/query"
 )
 
-const CacheKeyUserRegisterPrefix = "CacheKeyUserRegisterPrefix-"
-
 func (c *ControllerAuth) Register(ctx context.Context, req *auth.RegisterReq) (res *auth.RegisterRes, err error) {
 	utility.Assert(len(req.Email) > 0, "Email Needed")
 	utility.Assert(utility.IsEmailValid(req.Email), "Invalid Email")
 
-	redisKey := fmt.Sprintf("UserAuth-Regist-Email:%s", req.Email)
+	redisKey := otp.Key(otp.FlowUserRegister, _interface.GetMerchantId(ctx), req.Email) + ":send"
 
 	if !utility.TryLock(ctx, redisKey, 10) {
 		utility.Assert(false, i18n.LocalizationFormat(ctx, "{#ClickTooFast}"))
