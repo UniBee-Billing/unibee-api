@@ -4,12 +4,10 @@ import (
 	"context"
 	"fmt"
 	"github.com/gogf/gf/v2/frame/g"
-	"github.com/gogf/gf/v2/os/gtime"
 	"unibee/api/bean/detail"
-	dao "unibee/internal/dao/default"
 	_interface "unibee/internal/interface/context"
 	"unibee/internal/logic/jwt"
-	auth2 "unibee/internal/logic/member"
+	"unibee/internal/logic/operation_log"
 	"unibee/internal/logic/totp/client_activity"
 	"unibee/internal/query"
 	"unibee/utility"
@@ -22,12 +20,17 @@ func (c *ControllerAuth) PasswordSetupOtp(ctx context.Context, req *auth.Passwor
 	utility.Assert(merchantMember != nil, "User Not Found")
 	utility.Assert(merchantMember.TotpValidatorSecret == req.SetupToken, "Invalid setupToken")
 	assertMemberCanInitializeInvitation(merchantMember, req.SetupToken)
-	auth2.ChangeMerchantMemberPasswordWithOutOldVerify(ctx, req.Email, req.NewPassword)
-	_, err = dao.MerchantMember.Ctx(ctx).Data(g.Map{
-		dao.MerchantMember.Columns().TotpValidatorSecret: "",
-		dao.MerchantMember.Columns().GmtModify:           gtime.Now(),
-	}).Where(dao.MerchantMember.Columns().Id, merchantMember.Id).Update()
+	updated, err := trySetInvitationPassword(ctx, merchantMember, req.SetupToken, req.NewPassword)
+	if err != nil || updated {
+		operation_log.AppendOptLog(ctx, &operation_log.OptLogRequest{
+			MerchantId: merchantMember.MerchantId,
+			Target:     fmt.Sprintf("Member(%v)", merchantMember.Id),
+			Content:    "ChangePasswordByVerifyCode",
+		}, err)
+	}
 	utility.AssertError(err, "setup failed")
+	utility.Assert(updated, "Invalid setupToken")
+	g.Log().Infof(ctx, "MemberAuth_Email:%s ChangeMerchantMemberPasswordWithOutOldVerify", merchantMember.Email)
 	// 9. Generate system JWT token
 	token, err := jwt.CreateMemberPortalToken(ctx, jwt.TOKENTYPEMERCHANTMember, merchantMember.MerchantId, merchantMember.Id, merchantMember.Email)
 	utility.AssertError(err, "Server Error")
