@@ -2,6 +2,7 @@ package jwt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/gogf/gf/v2/frame/g"
 	"github.com/gogf/gf/v2/os/gtime"
@@ -31,10 +32,29 @@ func IsPortalToken(token string) bool {
 func ParsePortalToken(accessToken string) *model.TokenClaims {
 	utility.Assert(len(config.GetConfigInstance().Server.JwtKey) > 0, "server error: tokenKey is nil")
 	accessToken = strings.Replace(accessToken, TOKEN_PREFIX, "", 1)
-	parsedAccessToken, _ := jwt.ParseWithClaims(accessToken, &model.TokenClaims{}, func(token *jwt.Token) (interface{}, error) {
+	// Legacy member tokens append a timestamp outside the JWT signature.
+	if index := strings.LastIndex(accessToken, "_"); index > 0 {
+		suffix := accessToken[index+1:]
+		if len(suffix) == len("20060102150405") && strings.Trim(suffix, "0123456789") == "" {
+			accessToken = accessToken[:index]
+		}
+	}
+	parts := strings.Split(accessToken, ".")
+	utility.Assert(len(parts) == 3, "invalid token")
+	payload, err := jwt.NewParser().DecodeSegment(parts[1])
+	utility.Assert(err == nil && strings.HasPrefix(strings.TrimSpace(string(payload)), "{"), "invalid token")
+	parsedAccessToken, parseErr := jwt.ParseWithClaims(accessToken, &model.TokenClaims{}, func(token *jwt.Token) (interface{}, error) {
 		return []byte(config.GetConfigInstance().Server.JwtKey), nil
 	})
-	return parsedAccessToken.Claims.(*model.TokenClaims)
+	return portalTokenClaims(parsedAccessToken, parseErr)
+}
+
+func portalTokenClaims(token *jwt.Token, parseErr error) *model.TokenClaims {
+	// Preserve non-format validation behavior, including expiration handling.
+	utility.Assert(!errors.Is(parseErr, jwt.ErrTokenMalformed) && token != nil, "invalid token")
+	claims, ok := token.Claims.(*model.TokenClaims)
+	utility.Assert(ok && claims != nil, "invalid token")
+	return claims
 }
 
 func CreatePortalToken(tokenType model.TokenType, merchantId uint64, id uint64, email string, lang string) (string, error) {
