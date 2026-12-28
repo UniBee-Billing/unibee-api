@@ -21,6 +21,7 @@ func (c *ControllerAuth) PasswordSetupOtp(ctx context.Context, req *auth.Passwor
 	merchantMember := query.GetMerchantMemberByEmail(ctx, req.Email)
 	utility.Assert(merchantMember != nil, "User Not Found")
 	utility.Assert(merchantMember.TotpValidatorSecret == req.SetupToken, "Invalid setupToken")
+	assertMemberCanInitializeInvitation(merchantMember, req.SetupToken)
 	auth2.ChangeMerchantMemberPasswordWithOutOldVerify(ctx, req.Email, req.NewPassword)
 	_, err = dao.MerchantMember.Ctx(ctx).Data(g.Map{
 		dao.MerchantMember.Columns().TotpValidatorSecret: "",
