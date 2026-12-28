@@ -1,7 +1,7 @@
 # UniBee Recurring Billing Project Based On GoFrame Template
 
 <div align=center>
-<img src="http://unibee.top/files/invoice/SubStatusAndTimeline.png" width="300"/>
+<img src="assets/images/SubStatusAndTimeline.png" width="300"/>
 </div>
 
 ### Gateway
