@@ -2,7 +2,6 @@ package user
 
 import (
 	"context"
-	"fmt"
 	"unibee/api/bean"
 	"unibee/api/user/auth"
 	"unibee/internal/cmd/i18n"
@@ -14,7 +13,7 @@ import (
 )
 
 func (c *ControllerAuth) PasswordForgetOtp(ctx context.Context, req *auth.PasswordForgetOtpReq) (res *auth.PasswordForgetOtpRes, err error) {
-	redisKey := fmt.Sprintf("UserAuth-PasswordForgetOtp-Email:%s", req.Email)
+	redisKey := otp.Key(otp.FlowUserPasswordForget, _interface.GetMerchantId(ctx), req.Email) + ":send"
 	if !utility.TryLock(ctx, redisKey, 10) {
 		utility.Assert(false, i18n.LocalizationFormat(ctx, "{#ClickTooFast}"))
 	}

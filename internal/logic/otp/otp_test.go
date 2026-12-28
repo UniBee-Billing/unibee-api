@@ -19,11 +19,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSecurityOTPFlowSeparationAndLegacyNames(t *testing.T) {
+func TestSecurityOTPFlowSeparationAndMerchantLegacyNames(t *testing.T) {
 	email := "customer@example.test"
-	require.Equal(t, email+"-Verify", Key(FlowUserLogin, 1, email))
+	require.NotEqual(t, Key(FlowUserLogin, 1, email), Key(FlowUserLogin, 2, email))
 	require.NotEqual(t, Key(FlowUserLogin, 1, email), Key(FlowUserPasswordForget, 1, email))
-	require.Equal(t, "CacheKeyUserRegisterPrefix-"+email, RegistrationKey(1, email))
+	require.NotEqual(t, RegistrationKey(1, email), RegistrationKey(2, email))
 	require.Equal(t, email+"-MerchantAuth-Verify", Key(FlowMerchantLogin, 0, email))
 }
 
@@ -48,8 +48,22 @@ func TestSecurityOTPRedis(t *testing.T) {
 	t.Cleanup(func() { _ = client.Close() })
 	ctx := context.Background()
 	require.Eventually(t, func() bool { return client.Ping(ctx).Err() == nil }, 3*time.Second, 10*time.Millisecond)
+	previousConfig, hadConfig := gredis.GetConfig()
 	gredis.SetConfig(&gredis.Config{Address: address})
-	t.Cleanup(func() { _ = g.Redis().Close(ctx) })
+	shared := g.Redis()
+	previous := *shared
+	local, err := gredis.New(&gredis.Config{Address: address})
+	require.NoError(t, err)
+	*shared = *local
+	t.Cleanup(func() {
+		*shared = previous
+		_ = local.Close(ctx)
+		if hadConfig {
+			gredis.SetConfig(previousConfig)
+		} else {
+			gredis.RemoveConfig()
+		}
+	})
 	verify := func(t *testing.T, key, code string, want VerifyStatus) {
 		t.Helper()
 		got, err := VerifyAndConsume(ctx, key, code)
@@ -116,4 +130,21 @@ func TestSecurityOTPRedis(t *testing.T) {
 		require.Error(t, err)
 		require.NotEqual(t, VerifyStatusVerified, status)
 	})
+}
+
+func TestCustomerKeysAreMerchantAndFlowScoped(t *testing.T) {
+	email := "User@Example.com"
+	seen := map[string]bool{}
+	for _, merchant := range []uint64{1, 2} {
+		for _, flow := range []Flow{FlowUserLogin, FlowUserPasswordForget, FlowUserRegister} {
+			key := Key(flow, merchant, email)
+			require.False(t, seen[key])
+			seen[key] = true
+			require.Contains(t, key, email)
+			require.NotEqual(t, key, Key(flow, merchant, "other@example.invalid"))
+		}
+	}
+	require.NotEqual(t, RegistrationKey(1, email), RegistrationKey(2, email))
+	require.NotEqual(t, RegistrationKey(1, email), Key(FlowUserRegister, 1, email))
+	require.NotEqual(t, "CacheKeyUserRegisterPrefix-"+email, RegistrationKey(1, email))
 }

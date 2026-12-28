@@ -2,7 +2,6 @@ package user
 
 import (
 	"context"
-	"fmt"
 	"unibee/api/bean"
 	"unibee/api/user/auth"
 	"unibee/internal/cmd/i18n"
@@ -15,7 +14,7 @@ import (
 
 func (c *ControllerAuth) LoginOtp(ctx context.Context, req *auth.LoginOtpReq) (res *auth.LoginOtpRes, err error) {
 
-	redisKey := fmt.Sprintf("UserAuth-Login-Email:%s", req.Email)
+	redisKey := otp.Key(otp.FlowUserLogin, _interface.GetMerchantId(ctx), req.Email) + ":send"
 	if !utility.TryLock(ctx, redisKey, 10) {
 		utility.Assert(false, i18n.LocalizationFormat(ctx, "{#ClickTooFast}"))
 	}

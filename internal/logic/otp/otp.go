@@ -63,17 +63,11 @@ redis.call("DEL", KEYS[2])
 return 1
 `
 
-// Key intentionally preserves the legacy Redis key names so OTPs issued before
-// a rolling deployment remain valid on both old and new application instances.
+// Key isolates customer flows by merchant; merchant-member keys retain their existing names.
 func Key(flow Flow, merchantID uint64, email string) string {
-	_ = merchantID
 	switch flow {
-	case FlowUserLogin:
-		return email + "-Verify"
-	case FlowUserPasswordForget:
-		return email + "-PasswordForgetOtp-Verify"
-	case FlowUserRegister:
-		return "CacheKeyUserRegisterPrefix-" + email + "-verify"
+	case FlowUserLogin, FlowUserPasswordForget, FlowUserRegister:
+		return fmt.Sprintf("UserOTP:%d:%s:%s", merchantID, flow, email)
 	case FlowMerchantLogin:
 		return email + "-MerchantAuth-Verify"
 	case FlowMerchantPasswordForget:
@@ -87,7 +81,7 @@ func Key(flow Flow, merchantID uint64, email string) string {
 
 // RegistrationKey returns the storage key for a pending registration profile.
 func RegistrationKey(merchantID uint64, email string) string {
-	return "CacheKeyUserRegisterPrefix-" + email
+	return fmt.Sprintf("UserRegistration:%d:%s", merchantID, email)
 }
 
 func Store(ctx context.Context, key, code string) error {
