@@ -41,16 +41,11 @@ func PaymentList(ctx context.Context, req *PaymentListInternalReq) (PaymentDetai
 	}
 
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "id desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("user_id|create_time|status", req.SortField), "sortField should one of user_id|create_time|status")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "id desc", utility.OrderFields{
+		"user_id":     "user_id",
+		"create_time": "create_time",
+		"status":      "status",
+	})
 	q := dao.Payment.Ctx(ctx).
 		Where(dao.Payment.Columns().MerchantId, req.MerchantId)
 	if req.GatewayId > 0 {

@@ -42,6 +42,18 @@ type InvoiceListInternalRes struct {
 	Total    int                     `json:"total" dc:"Total"`
 }
 
+var invoiceListSortFields = utility.OrderFields{
+	"invoice_id":   "invoice_id",
+	"gmt_create":   "gmt_create",
+	"gmt_modify":   "gmt_modify",
+	"period_end":   "period_end",
+	"total_amount": "total_amount",
+}
+
+func invoiceListSortKey(sortField, sortType string) string {
+	return utility.AssertOrder(sortField, sortType, "gmt_create desc", invoiceListSortFields)
+}
+
 func InvoiceList(ctx context.Context, req *InvoiceListInternalReq) (res *InvoiceListInternalRes, err error) {
 	var mainList []*entity.Invoice
 	var total = 0
@@ -57,16 +69,7 @@ func InvoiceList(ctx context.Context, req *InvoiceListInternalReq) (res *Invoice
 		isDeletes = append(isDeletes, 1)
 	}
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("invoice_id|gmt_create|gmt_modify|period_end|total_amount", req.SortField), "sortField should one of invoice_id|gmt_create|period_end|total_amount")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := invoiceListSortKey(req.SortField, req.SortType)
 	query := dao.Invoice.Ctx(ctx).
 		Where(dao.Invoice.Columns().MerchantId, req.MerchantId).
 		Where(dao.Invoice.Columns().Currency, strings.ToUpper(req.Currency))

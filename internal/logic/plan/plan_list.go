@@ -85,16 +85,11 @@ func PlanList(ctx context.Context, req *ListInternalReq) (list []*detail.PlanDet
 	if req.Page < 0 {
 		req.Page = 0
 	}
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("plan_name|gmt_create|gmt_modify", req.SortField), "sortField should one of plan_name|gmt_create|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"plan_name":  "plan_name",
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+	})
 	q := dao.Plan.Ctx(ctx).
 		Where(dao.Plan.Columns().MerchantId, req.MerchantId)
 	if len(req.ProductIds) > 0 {

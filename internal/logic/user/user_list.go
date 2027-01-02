@@ -2,7 +2,6 @@ package user
 
 import (
 	"context"
-	"strings"
 	"unibee/api/bean/detail"
 	dao "unibee/internal/dao/default"
 	"unibee/internal/logic/preload"
@@ -38,6 +37,22 @@ type UserListInternalRes struct {
 	Total        int                         `json:"total" dc:"Total"`
 }
 
+var userListSortFields = utility.OrderFields{
+	"user_id":             "id",
+	"gmt_create":          "gmt_create",
+	"email":               "email",
+	"user_name":           "user_name",
+	"subscription_name":   "subscription_name",
+	"subscription_status": "subscription_status",
+	"payment_method":      "payment_method",
+	"recurring_amount":    "recurring_amount",
+	"billing_type":        "billing_type",
+}
+
+func userListSortKey(sortField, sortType string) string {
+	return utility.AssertOrder(sortField, sortType, "gmt_create desc", userListSortFields)
+}
+
 func UserList(ctx context.Context, req *UserListInternalReq) (res *UserListInternalRes, err error) {
 	var mainList []*entity.UserAccount
 	var total = 0
@@ -53,16 +68,7 @@ func UserList(ctx context.Context, req *UserListInternalReq) (res *UserListInter
 		isDeletes = append(isDeletes, 1)
 	}
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("user_id|gmt_create|email|user_name|subscription_name|subscription_status|payment_method|recurring_amount|billing_type", req.SortField), "sortField should one of user_id|gmt_create|email|user_name|subscription_name|subscription_status|payment_method|recurring_amount|billing_type")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := userListSortKey(req.SortField, req.SortType)
 	q := dao.UserAccount.Ctx(ctx).
 		Where(dao.UserAccount.Columns().MerchantId, req.MerchantId).
 		WhereIn(dao.UserAccount.Columns().IsDeleted, isDeletes)

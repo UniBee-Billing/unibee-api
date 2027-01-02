@@ -53,16 +53,13 @@ func CreditNoteList(ctx context.Context, req *CreditNoteListInternalReq) (res *C
 		isDeletes = append(isDeletes, 1)
 	}
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("invoice_id|gmt_create|gmt_modify|period_end|total_amount", req.SortField), "sortField should one of invoice_id|gmt_create|period_end|total_amount")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"invoice_id":   "invoice_id",
+		"gmt_create":   "gmt_create",
+		"gmt_modify":   "gmt_modify",
+		"period_end":   "period_end",
+		"total_amount": "total_amount",
+	})
 	query := dao.Invoice.Ctx(ctx).
 		Where(dao.Invoice.Columns().MerchantId, req.MerchantId).
 		Where(dao.Invoice.Columns().Currency, strings.ToUpper(req.Currency)).

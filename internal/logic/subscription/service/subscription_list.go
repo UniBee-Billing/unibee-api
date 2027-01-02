@@ -40,16 +40,10 @@ func SubscriptionList(ctx context.Context, req *SubscriptionListInternalReq) (li
 	if req.Page < 0 {
 		req.Page = 0
 	}
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("gmt_create|gmt_modify", req.SortField), "sortField should one of gmt_create|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+	})
 	baseQuery := dao.Subscription.Ctx(ctx).
 		Where(dao.Subscription.Columns().MerchantId, req.MerchantId)
 	//Where(dao.Subscription.Columns().UserId, req.UserId)

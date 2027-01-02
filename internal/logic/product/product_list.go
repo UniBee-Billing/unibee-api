@@ -2,7 +2,6 @@ package product
 
 import (
 	"context"
-	"strings"
 	"unibee/api/bean"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
@@ -27,16 +26,11 @@ func ProductList(ctx context.Context, req *ListInternalReq) (list []*bean.Produc
 	if req.Page < 0 {
 		req.Page = 0
 	}
-	var sortKey = "id desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("id|create_time|gmt_modify", req.SortField), "sortField should one of create_time|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "id desc", utility.OrderFields{
+		"id":          "id",
+		"create_time": "create_time",
+		"gmt_modify":  "gmt_modify",
+	})
 	q := dao.Product.Ctx(ctx).
 		Where(dao.Product.Columns().IsDeleted, 0).
 		Where(dao.Product.Columns().MerchantId, req.MerchantId)

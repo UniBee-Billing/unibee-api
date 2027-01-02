@@ -44,16 +44,12 @@ func PaymentTimeLineList(ctx context.Context, req *PaymentTimelineListInternalRe
 	}
 
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("merchant_id|gmt_create|gmt_modify|user_id", req.SortField), "sortField should one of merchant_id|gmt_create|gmt_modify|user_id")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"merchant_id": "merchant_id",
+		"gmt_create":  "gmt_create",
+		"gmt_modify":  "gmt_modify",
+		"user_id":     "user_id",
+	})
 	q := dao.PaymentTimeline.Ctx(ctx).
 		Where(dao.PaymentTimeline.Columns().MerchantId, req.MerchantId).
 		Where(dao.PaymentTimeline.Columns().UserId, req.UserId)

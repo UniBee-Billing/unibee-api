@@ -40,16 +40,10 @@ func MerchantDiscountCodeList(ctx context.Context, req *ListInternalReq) ([]*det
 	}
 
 	var total = 0
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("gmt_create|gmt_modify", req.SortField), "sortField should one of gmt_create|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+	})
 	q := dao.MerchantDiscountCode.Ctx(ctx)
 	if len(req.DiscountType) > 0 {
 		q = q.WhereIn(dao.MerchantDiscountCode.Columns().DiscountType, req.DiscountType)

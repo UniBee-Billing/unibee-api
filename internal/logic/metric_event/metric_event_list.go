@@ -2,12 +2,19 @@ package metric_event
 
 import (
 	"context"
-	"strings"
 	"unibee/api/bean/detail"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
 	"unibee/utility"
 )
+
+var metricEventListSortFields = utility.OrderFields{
+	"gmt_create": "gmt_create",
+}
+
+func metricEventListSortKey(sortField, sortType string) string {
+	return utility.AssertOrder(sortField, sortType, "gmt_create desc, charge_status asc", metricEventListSortFields)
+}
 
 type EventListInternalReq struct {
 	MerchantId      uint64  `json:"merchantId" dc:"MerchantId" v:"required"`
@@ -39,16 +46,7 @@ func EventList(ctx context.Context, req *EventListInternalReq) (res *EventListIn
 
 	var isDeletes = []int{0}
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc, charge_status asc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("gmt_create", req.SortField), "sortField should one of gmt_create")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := metricEventListSortKey(req.SortField, req.SortType)
 	q := dao.MerchantMetricEvent.Ctx(ctx).
 		Where(dao.MerchantMetricEvent.Columns().MerchantId, req.MerchantId).
 		WhereIn(dao.MerchantMetricEvent.Columns().IsDeleted, isDeletes)

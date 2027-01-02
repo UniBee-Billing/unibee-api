@@ -3,7 +3,6 @@ package vat_gateway
 import (
 	"context"
 	"github.com/gogf/gf/v2/frame/g"
-	"strings"
 	"unibee/api/bean"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
@@ -37,16 +36,10 @@ func MerchantNumberValidateHistoryList(ctx context.Context, req *NumberValidateH
 	}
 
 	var total = 0
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("gmt_create|gmt_modify", req.SortField), "sortField should one of gmt_create|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+	})
 	q := dao.MerchantVatNumberVerifyHistory.Ctx(ctx)
 
 	if len(req.SearchKey) > 0 {

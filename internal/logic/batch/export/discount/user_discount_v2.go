@@ -266,14 +266,10 @@ func merchantUserDiscountCodeListV2(ctx context.Context, req *userDiscountListIn
 	}
 
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		if len(req.SortType) > 0 {
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+	})
 	query := dao.MerchantUserDiscountCode.Ctx(ctx).
 		Where(dao.MerchantUserDiscountCode.Columns().MerchantId, req.MerchantId)
 

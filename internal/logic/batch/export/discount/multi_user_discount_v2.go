@@ -267,6 +267,21 @@ type userDiscountDetail struct {
 	Plan           *bean.Plan        `json:"plan"`
 }
 
+var merchantUserDiscountCodeSortFields = utility.OrderFields{
+	"id":           "id",
+	"gmt_create":   "gmt_create",
+	"gmt_modify":   "gmt_modify",
+	"create_time":  "create_time",
+	"apply_amount": "apply_amount",
+	"status":       "status",
+	"code":         "code",
+	"user_id":      "user_id",
+}
+
+func merchantUserDiscountCodeSortKey(sortField, sortType string) string {
+	return utility.SafeOrder(sortField, sortType, "gmt_create desc", merchantUserDiscountCodeSortFields)
+}
+
 // merchantUserDiscountCodeList is a local copy of MerchantUserDiscountCodeList to avoid import cycles
 func merchantUserDiscountCodeList(ctx context.Context, req *userDiscountListInternalReq) []*userDiscountDetail {
 	var mainList []*entity.MerchantUserDiscountCode
@@ -279,14 +294,7 @@ func merchantUserDiscountCodeList(ctx context.Context, req *userDiscountListInte
 	}
 
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		if len(req.SortType) > 0 {
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := merchantUserDiscountCodeSortKey(req.SortField, req.SortType)
 	query := dao.MerchantUserDiscountCode.Ctx(ctx).
 		Where(dao.MerchantUserDiscountCode.Columns().MerchantId, req.MerchantId)
 

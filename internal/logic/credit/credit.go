@@ -2,7 +2,6 @@ package credit
 
 import (
 	"context"
-	"strings"
 	"unibee/api/bean/detail"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
@@ -37,16 +36,12 @@ func CreditAccountList(ctx context.Context, req *CreditAccountListInternalReq) (
 	}
 
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("id|gmt_create|gmt_modify|amount", req.SortField), "sortField should one of id|gmt_create|gmt_modify|amount")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"id":         "id",
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+		"amount":     "amount",
+	})
 	q := dao.CreditAccount.Ctx(ctx).
 		Where(dao.CreditAccount.Columns().MerchantId, req.MerchantId)
 	if req.UserId > 0 {

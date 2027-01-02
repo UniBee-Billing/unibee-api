@@ -2,7 +2,6 @@ package timeline
 
 import (
 	"context"
-	"strings"
 	"unibee/api/bean"
 	"unibee/api/bean/detail"
 	dao "unibee/internal/dao/default"
@@ -37,16 +36,10 @@ func SubscriptionTimeLineList(ctx context.Context, req *SubscriptionTimeLineList
 	}
 
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("gmt_create|gmt_modify", req.SortField), "sortField should one of gmt_create|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"gmt_create": "gmt_create",
+		"gmt_modify": "gmt_modify",
+	})
 	err = dao.SubscriptionTimeline.Ctx(ctx).
 		Where(dao.SubscriptionTimeline.Columns().MerchantId, req.MerchantId).
 		//Where(dao.SubscriptionTimeline.Columns().Status, consts.SubTimeLineStatusFinished).

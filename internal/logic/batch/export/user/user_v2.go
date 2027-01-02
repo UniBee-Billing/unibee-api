@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 	"fmt"
-	"strings"
 	"unibee/internal/consts"
 	dao "unibee/internal/dao/default"
 	"unibee/internal/logic/batch/export"
@@ -184,16 +183,17 @@ func userList(ctx context.Context, req *userListInternalReq) (res *userListInter
 		isDeletes = append(isDeletes, 1)
 	}
 	utility.Assert(req.MerchantId > 0, "merchantId not found")
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("user_id|gmt_create|email|user_name|subscription_name|subscription_status|payment_method|recurring_amount|billing_type", req.SortField), "sortField should one of user_id|gmt_create|email|user_name|subscription_name|subscription_status|payment_method|recurring_amount|billing_type")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := utility.AssertOrder(req.SortField, req.SortType, "gmt_create desc", utility.OrderFields{
+		"user_id":             "id",
+		"gmt_create":          "gmt_create",
+		"email":               "email",
+		"user_name":           "user_name",
+		"subscription_name":   "subscription_name",
+		"subscription_status": "subscription_status",
+		"payment_method":      "payment_method",
+		"recurring_amount":    "recurring_amount",
+		"billing_type":        "billing_type",
+	})
 	q := dao.UserAccount.Ctx(ctx).
 		Where(dao.UserAccount.Columns().MerchantId, req.MerchantId).
 		WhereIn(dao.UserAccount.Columns().IsDeleted, isDeletes)

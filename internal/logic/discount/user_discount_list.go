@@ -3,7 +3,6 @@ package discount
 import (
 	"context"
 	"github.com/gogf/gf/v2/frame/g"
-	"strings"
 	"unibee/api/bean/detail"
 	dao "unibee/internal/dao/default"
 	entity "unibee/internal/model/entity/default"
@@ -26,6 +25,15 @@ type UserDiscountListInternalReq struct {
 	SkipTotal       bool
 }
 
+var merchantUserDiscountCodeSortFields = utility.OrderFields{
+	"gmt_create": "gmt_create",
+	"gmt_modify": "gmt_modify",
+}
+
+func merchantUserDiscountCodeSortKey(sortField, sortType string) string {
+	return utility.AssertOrder(sortField, sortType, "gmt_create desc", merchantUserDiscountCodeSortFields)
+}
+
 func MerchantUserDiscountCodeList(ctx context.Context, req *UserDiscountListInternalReq) ([]*detail.MerchantUserDiscountCodeDetail, int) {
 	var mainList = make([]*detail.MerchantUserDiscountCodeDetail, 0)
 
@@ -43,16 +51,7 @@ func MerchantUserDiscountCodeList(ctx context.Context, req *UserDiscountListInte
 	}
 
 	var total = 0
-	var sortKey = "gmt_create desc"
-	if len(req.SortField) > 0 {
-		utility.Assert(strings.Contains("gmt_create|gmt_modify", req.SortField), "sortField should one of gmt_create|gmt_modify")
-		if len(req.SortType) > 0 {
-			utility.Assert(strings.Contains("asc|desc", req.SortType), "sortType should one of asc|desc")
-			sortKey = req.SortField + " " + req.SortType
-		} else {
-			sortKey = req.SortField + " desc"
-		}
-	}
+	sortKey := merchantUserDiscountCodeSortKey(req.SortField, req.SortType)
 	q := dao.MerchantUserDiscountCode.Ctx(ctx)
 	if req.CreateTimeStart > 0 {
 		q = q.WhereGTE(dao.MerchantUserDiscountCode.Columns().CreateTime, req.CreateTimeStart)
