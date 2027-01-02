@@ -11,6 +11,7 @@ import (
 )
 
 func (c *ControllerWebhook) UpdateEndpoint(ctx context.Context, req *webhook.UpdateEndpointReq) (res *webhook.UpdateEndpointRes, err error) {
+	requireOwnerOrSecurityAdminPortalSession(ctx)
 	one := query.GetMerchantById(ctx, _interface.GetMerchantId(ctx))
 	if one == nil {
 		return nil, gerror.New("Merchant Check Error")

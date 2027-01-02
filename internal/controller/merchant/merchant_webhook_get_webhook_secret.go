@@ -16,6 +16,7 @@ import (
 )
 
 func (c *ControllerWebhook) GetWebhookSecret(ctx context.Context, req *webhook.GetWebhookSecretReq) (res *webhook.GetWebhookSecretRes, err error) {
+	requireOwnerOrSecurityAdminPortalSession(ctx)
 	merchant := query.GetMerchantById(ctx, _interface.GetMerchantId(ctx))
 	utility.Assert(merchant != nil, "Server Error")
 	if merchant.WebhookSecret != "" {

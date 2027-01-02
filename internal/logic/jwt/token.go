@@ -29,6 +29,17 @@ func IsPortalToken(token string) bool {
 	return strings.HasPrefix(token, TOKEN_PREFIX)
 }
 
+func PortalTokenFromAuthorization(authorization string) string {
+	authorization = strings.TrimSpace(authorization)
+	if len(authorization) >= len("Bearer ") && strings.EqualFold(authorization[:len("Bearer ")], "Bearer ") {
+		authorization = strings.TrimSpace(authorization[len("Bearer "):])
+	}
+	if !IsPortalToken(authorization) {
+		return ""
+	}
+	return authorization
+}
+
 func ParsePortalToken(accessToken string) *model.TokenClaims {
 	utility.Assert(len(config.GetConfigInstance().Server.JwtKey) > 0, "server error: tokenKey is nil")
 	accessToken = strings.Replace(accessToken, TOKEN_PREFIX, "", 1)
