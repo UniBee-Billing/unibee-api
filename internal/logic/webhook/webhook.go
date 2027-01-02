@@ -13,6 +13,7 @@ import (
 	"unibee/internal/consumer/webhook/event"
 	dao "unibee/internal/dao/default"
 	"unibee/internal/logic/operation_log"
+	domainpolicy "unibee/internal/logic/webhook/domainpolicy"
 	entity "unibee/internal/model/entity/default"
 	"unibee/internal/query"
 	"unibee/utility"
@@ -81,6 +82,7 @@ func NewMerchantWebhookEndpoint(ctx context.Context, merchantId uint64, url stri
 	utility.Assert(merchantId > 0, "invalid merchantId")
 	utility.Assert(len(url) > 0, "url is nil")
 	utility.Assert(strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "https://"), "Invalid Url")
+	domainpolicy.AssertWebhookURLAllowed(url)
 	if !config.GetConfigInstance().IsProd() {
 		// limit webhook sandbox to max 16
 		list := MerchantWebhookEndpointList(ctx, merchantId)
@@ -148,6 +150,7 @@ func UpdateMerchantWebhookEndpoint(ctx context.Context, merchantId uint64, endpo
 	utility.Assert(merchantId > 0, "invalid merchantId")
 	utility.Assert(endpointId > 0, "invalid endpointId")
 	utility.Assert(strings.HasPrefix(url, "http://") || strings.HasPrefix(url, "https://"), "Invalid Url")
+	domainpolicy.AssertWebhookURLAllowed(url)
 	// events valid check
 	for _, e := range events {
 		utility.Assert(event.WebhookEventInListeningEvents(event.WebhookEvent(e)), fmt.Sprintf("Event:%s Not In Event List", e))
