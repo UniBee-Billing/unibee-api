@@ -151,6 +151,31 @@ func convertUserAccountToDetail(ctx context.Context, one *entity.UserAccount, ma
 	}
 }
 
+// UserPortalAccountDetail is the user-portal view of a user account. It embeds
+// UserAccountDetail but narrows the nested gateway to UserGateway, matching the
+// other user-portal responses (gateway list, subscription detail, create preview).
+// Merchant admin and API key responses keep using UserAccountDetail with the full
+// Gateway DTO.
+type UserPortalAccountDetail struct {
+	UserAccountDetail
+	Gateway *UserGateway `json:"gateway" description:"Gateway"`
+}
+
+// ConvertUserAccountToUserPortalDetail builds the user-portal response with the
+// UserGateway DTO, keeping gateway integration fields (gatewayKey, gatewaySecret,
+// webhookSecret, webhookEndpointUrl, companyIssuer, metadata, ...) out of the
+// customer portal.
+func ConvertUserAccountToUserPortalDetail(ctx context.Context, one *entity.UserAccount) *UserPortalAccountDetail {
+	account := ConvertUserAccountToDetail(ctx, one)
+	if account == nil {
+		return nil
+	}
+	return &UserPortalAccountDetail{
+		UserAccountDetail: *account,
+		Gateway:           UserGatewayFromGateway(account.Gateway),
+	}
+}
+
 type UserAdminNoteDetail struct {
 	Id               uint64               `json:"id"               description:"Id"`
 	CreateTime       int64                `json:"createTime"       description:"CreateTime, UTC Time"`

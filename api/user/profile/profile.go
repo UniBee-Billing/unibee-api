@@ -10,7 +10,7 @@ type GetReq struct {
 }
 
 type GetRes struct {
-	User *detail.UserAccountDetail `json:"user" dc:"User"`
+	User *detail.UserPortalAccountDetail `json:"user" dc:"User"`
 }
 
 type LogoutReq struct {
@@ -50,7 +50,7 @@ type UpdateReq struct {
 }
 
 type UpdateRes struct {
-	User *detail.UserAccountDetail `json:"user" dc:"User"`
+	User *detail.UserPortalAccountDetail `json:"user" dc:"User"`
 }
 
 type PasswordResetReq struct {

@@ -125,5 +125,5 @@ func (c *ControllerProfile) Update(ctx context.Context, req *profile.UpdateReq) 
 		DiscountCode:   "",
 	}, err)
 	one = query.GetUserAccountById(ctx, _interface.Context().Get(ctx).User.Id)
-	return &profile.UpdateRes{User: detail.ConvertUserAccountToDetail(ctx, one)}, nil
+	return &profile.UpdateRes{User: detail.ConvertUserAccountToUserPortalDetail(ctx, one)}, nil
 }
