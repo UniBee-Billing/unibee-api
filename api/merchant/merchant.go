@@ -237,6 +237,7 @@ type IMerchantProduct interface {
 type IMerchantProfile interface {
 	GetLicense(ctx context.Context, req *profile.GetLicenseReq) (res *profile.GetLicenseRes, err error)
 	GetLicenseUpdateUrl(ctx context.Context, req *profile.GetLicenseUpdateUrlReq) (res *profile.GetLicenseUpdateUrlRes, err error)
+	GetLicenseCustomerPortalUrl(ctx context.Context, req *profile.GetLicenseCustomerPortalUrlReq) (res *profile.GetLicenseCustomerPortalUrlRes, err error)
 	Get(ctx context.Context, req *profile.GetReq) (res *profile.GetRes, err error)
 	Update(ctx context.Context, req *profile.UpdateReq) (res *profile.UpdateRes, err error)
 	CountryConfigList(ctx context.Context, req *profile.CountryConfigListReq) (res *profile.CountryConfigListRes, err error)

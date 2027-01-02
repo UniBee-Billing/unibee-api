@@ -30,6 +30,16 @@ type GetLicenseUpdateUrlRes struct {
 	Url string `json:"url" dc:"Url"`
 }
 
+type GetLicenseCustomerPortalUrlReq struct {
+	g.Meta    `path:"/get_license_customer_portal_url" tags:"Merchant" method:"get,post" summary:"Get License Customer Portal Url"`
+	ReturnUrl string `json:"returnUrl" dc:"ReturnUrl"`
+	CancelUrl string `json:"cancelUrl" dc:"CancelUrl"`
+}
+
+type GetLicenseCustomerPortalUrlRes struct {
+	Url string `json:"url" dc:"Url"`
+}
+
 type GetReq struct {
 	g.Meta `path:"/get" tags:"Merchant" method:"get" summary:"Get Profile"`
 }
