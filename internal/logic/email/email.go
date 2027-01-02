@@ -307,6 +307,7 @@ func SendTemplateEmailByOpenApi(ctx context.Context, merchantId uint64, mailTo s
 		VariableMap:       variableMap,
 		Language:          language,
 		GatewayTemplateId: template.GatewayTemplateId,
+		TemplateName:      templateName,
 	})
 }
 
@@ -409,6 +410,7 @@ func sendTemplateEmailInternal(ctx context.Context, merchantId uint64, mailTo st
 		VariableMap:       variableMap,
 		Language:          language,
 		GatewayTemplateId: template.GatewayTemplateId,
+		TemplateName:      templateName,
 	})
 }
 
@@ -423,6 +425,7 @@ type SendgridEmailReq struct {
 	VariableMap       map[string]interface{} `json:"variable_map"`
 	Language          string                 `json:"language"`
 	GatewayTemplateId string                 `json:"gatewayTemplateId"`
+	TemplateName      string                 `json:"templateName"`
 }
 
 func Send(ctx context.Context, req *SendgridEmailReq) error {
@@ -439,19 +442,9 @@ func Send(ctx context.Context, req *SendgridEmailReq) error {
 			response, err = gateway.SendPdfAttachEmailToUser(GetMerchantEmailSender(ctx, req.MerchantId), req.APIKey, req.MailTo, req.Subject, req.Content, req.LocalFilePath, req.AttachName)
 		}
 		if err != nil {
-			if len(req.GatewayTemplateId) > 0 {
-				req.VariableMap["TemplateId"] = req.GatewayTemplateId
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, utility.MarshalToJsonString(req.VariableMap), req.AttachName, err.Error())
-			} else {
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, req.Content, req.AttachName, err.Error())
-			}
+			saveSendHistory(ctx, req, req.AttachName, err.Error())
 		} else {
-			if len(req.GatewayTemplateId) > 0 {
-				req.VariableMap["TemplateId"] = req.GatewayTemplateId
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, utility.MarshalToJsonString(req.VariableMap), req.AttachName, response)
-			} else {
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, req.Content, req.AttachName, response)
-			}
+			saveSendHistory(ctx, req, req.AttachName, response)
 		}
 		return err
 	} else {
@@ -465,22 +458,17 @@ func Send(ctx context.Context, req *SendgridEmailReq) error {
 			response, err = gateway.SendEmailToUser(GetMerchantEmailSender(ctx, req.MerchantId), req.APIKey, req.MailTo, req.Subject, req.Content)
 		}
 		if err != nil {
-			if len(req.GatewayTemplateId) > 0 {
-				req.VariableMap["TemplateId"] = req.GatewayTemplateId
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, utility.MarshalToJsonString(req.VariableMap), "", err.Error())
-			} else {
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, req.Content, "", err.Error())
-			}
+			saveSendHistory(ctx, req, "", err.Error())
 		} else {
-			if len(req.GatewayTemplateId) > 0 {
-				req.VariableMap["TemplateId"] = req.GatewayTemplateId
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, utility.MarshalToJsonString(req.VariableMap), "", response)
-			} else {
-				SaveHistory(ctx, req.MerchantId, req.MailTo, req.Subject, req.Content, "", response)
-			}
+			saveSendHistory(ctx, req, "", response)
 		}
 		return err
 	}
+}
+
+func saveSendHistory(ctx context.Context, req *SendgridEmailReq, attachFilePath, response string) {
+	title, content := historyTitleAndContent(req)
+	SaveHistory(ctx, req.MerchantId, req.MailTo, title, content, attachFilePath, response)
 }
 
 func SaveHistory(ctx context.Context, merchantId uint64, mailTo string, title string, content string, attachFilePath string, response string) {
